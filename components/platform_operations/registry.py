@@ -39,6 +39,29 @@ class UdcOperationRegistry:
         contracts = {}
         for operation, method, path, request_type, response_type, write, verified, inputs in specs:
             contracts[operation] = UdcOperationContract(operation, method, path, request_type, response_type, OperationStatus.VERIFIED_STATIC_BYTECODE if verified else OperationStatus.UNKNOWN, write, [evidence], inputs, ("response envelope", "business identity"))
+        # ---- LIVE（2026-12-12，数据迁移应用内闭环；目标应用号属环境事实，只留证据标识）----
+        live_probe = {
+            "source": "live-udc-probe", "evidence_level": "LIVE", "at": "2026-12-12",
+            "app": "<target-app-from-evidence>",
+            "evidence": "customer-evidence:udc-probe-20261212/SUMMARY.md",
+        }
+        contracts["udc.entity.create"] = replace(
+            contracts["udc.entity.create"], status=OperationStatus.OBSERVED,
+            evidence=[*contracts["udc.entity.create"].evidence,
+                      dict(live_probe, operation="create",
+                           trace_id="3359168172019156241",
+                           readback="GET /service/udc/entity/{id} 回读 id/tableName/fullName 一致")],
+            verification_rules=("返回 data.content = 实体 id（不是 traceId）",
+                                "GET /service/udc/entity/{id} 回读 id/tableName/fullName 一致",
+                                "standard 会自动补 11 个系统属性（回读 13 条 = 2 自建 + 11 系统）"))
+        contracts["udc.entity.attribute.create"] = replace(
+            contracts["udc.entity.attribute.create"], status=OperationStatus.OBSERVED,
+            evidence=[*contracts["udc.entity.attribute.create"].evidence,
+                      dict(live_probe, operation="attribute.create",
+                           trace_id="3359168249328567569",
+                           readback="select-all-by-entity-id 回读 name/dataType/id 一致")],
+            verification_rules=("返回 data.content = 属性 id",
+                                "select-all-by-entity-id 回读 name/dataType/id 一致"))
         contracts["udc.entity.get"] = replace(contracts["udc.entity.select"], operation_id="udc.entity.get")
         contracts["udc.entity.list"] = replace(contracts["udc.entity.all.by_app"], operation_id="udc.entity.list")
         contracts["udc.attribute.list"] = replace(contracts["udc.entity.attribute.all_by_entity"], operation_id="udc.attribute.list")
@@ -1016,6 +1039,78 @@ class UdcOperationRegistry:
              "该请求用 CDP requestWillBeSent 常抓不到（事件被 Runtime.evaluate 往返吞掉），"
              "可靠做法是在页面里 hook XMLHttpRequest/fetch 记到 window.__CAP__"),
             )
+        contracts["udc.entity.graphql.create"] = UdcOperationContract(
+            "udc.entity.graphql.create", "POST", "/service/udc/graphql?udcEntityPost",
+            "udcEntityPostInputBody", "GraphQL mutation", OperationStatus.UNVERIFIED, True,
+            [{"source": "core/facts/udc/entity/create.md", "evidence_level": "UNVERIFIED"}],
+            verification_rules=("核对 GraphQL 变量与创建后的实体 ID 回读，独立于 REST 创建证据",),
+        )
+        contracts["udc.entity.graphql.update"] = UdcOperationContract(
+            "udc.entity.graphql.update", "POST", "/service/udc/graphql?udcEntityUpdatePost",
+            "udcEntityUpdatePostInputBody，保留原实体配置并带 id/appId", "GraphQL content=1", OperationStatus.OBSERVED, True,
+            [{"source": "core/facts/udc/entity/entity-update-payload.md", "evidence_level": "LIVE"}],
+            verification_rules=("按 ID 回读修改项，复选框及下拉以设计器回显核实",),
+        )
+        contracts["udc.entity.delete"] = UdcOperationContract(
+            "udc.entity.delete", "POST", "/service/udc/graphql?udcEntityDeletePost",
+            "GraphQL body.id", "GraphQL mutation", OperationStatus.OBSERVED, True,
+            [{"source": "core/facts/udc/write-chain/evidence/R1R2-write-chain-20260930.json", "evidence_level": "LIVE"}],
+            verification_rules=("按同一实体 ID 回读 content=null",),
+        )
+        contracts["udc.entity.attribute.group_save"] = UdcOperationContract(
+            "udc.entity.attribute.group_save", "POST", "/service/udc/graphql?udcAttributeGroupOperateBatchPost",
+            "variables.params0 为属性组数组，组内 attributeDtoList", "GraphQL mutation", OperationStatus.OBSERVED, True,
+            [{"source": "core/facts/udc/write-chain/entity-attribute-realmachine-write-chain.md", "evidence_level": "LIVE"}],
+            verification_rules=("回读组及目标字段配置",),
+        )
+        contracts["udc.entity.attribute.graphql.update"] = UdcOperationContract(
+            "udc.entity.attribute.graphql.update", "POST", "/service/udc/graphql?udcEntityAttributeUpdatePost",
+            "udcEntityAttributeUpdatePostInputBody", "GraphQL mutation", OperationStatus.UNVERIFIED, True,
+            [{"source": "components/udc/graphql_write_ops.py", "evidence_level": "UNVERIFIED"}],
+            verification_rules=("用单字段保存抓包确定 DTO，并按字段 ID 回读修改项",),
+        )
+        contracts["udc.entity.attribute.graphql.delete"] = UdcOperationContract(
+            "udc.entity.attribute.graphql.delete", "POST", "/service/udc/graphql?udcEntityAttributeDeletePost",
+            "GraphQL body.id", "GraphQL content=1", OperationStatus.OBSERVED, True,
+            [{"source": "components/udc/entity_page_model.py", "evidence_level": "LIVE"}],
+            verification_rules=("按字段 ID 回读不存在",),
+        )
+        contracts["udc.page.create"] = UdcOperationContract(
+            "udc.page.create", "POST", "/service/udc/page-info/base-info/create",
+            "单个 PageDefinitionDto，含 curTerminalType 和 pageItems", "SingleResponse", OperationStatus.OBSERVED, True,
+            [{"source": "core/facts/udc/write-chain/evidence/R3-page-create-20260930.md", "evidence_level": "LIVE"}],
+            verification_rules=("按 appId 查页面列表，展开 pageList 后核对 pageUrl 和 relationGroupId",),
+        )
+        contracts["udc.page.save_draft"] = UdcOperationContract(
+            "udc.page.save_draft", "POST", "/service/udc/graphql?udcPageInfoUpdateDrafPost",
+            "variables.body.draftPageSchema 为 JSON 字符串", "GraphQL status=0, content=1", OperationStatus.OBSERVED, True,
+            [{"source": "docs/operation-contracts/udc/column/write-chain.contract.md", "evidence_level": "LIVE"}],
+            verification_rules=("回读同一页面的草稿 Schema",),
+        )
+        contracts["udc.page.update"] = UdcOperationContract(
+            "udc.page.update", "POST", "/service/udc/graphql?udcPageInfoUpdatePost",
+            "variables.body，含页面 ID、终端及 Schema，字段见证据", "GraphQL status=0, content=1", OperationStatus.OBSERVED, True,
+            [{"source": "docs/operation-contracts/udc/column/write-chain.contract.md", "evidence_level": "LIVE"}],
+            verification_rules=("核对同一页面提交后的 Schema 和终端",),
+        )
+        contracts["udc.page.delete"] = UdcOperationContract(
+            "udc.page.delete", "POST", "/service/udc/graphql?udcPageInfoDeletePost",
+            "GraphQL body.id", "GraphQL content=1", OperationStatus.OBSERVED, True,
+            [{"source": "core/facts/udc/write-chain/evidence/PAGE-SCHEMA-FILL-20261009.json", "evidence_level": "LIVE"}],
+            verification_rules=("回读应用页面列表，核对目标 ID 是否已移除",),
+        )
+        contracts["udc.microflow.publish"] = UdcOperationContract(
+            "udc.microflow.publish", "POST", "/service/udc/microflow/checkSchema/update",
+            "完整 MicroFlowDto，见现有发布实现", "MicroFlowDeserializationResult", OperationStatus.OBSERVED, True,
+            [{"source": "components/udc/microflow/deploy.py", "evidence_level": "LIVE"}],
+            verification_rules=("check=true 且 errors=0，随后回读 state=RELEASE",),
+        )
+        contracts["udc.deploy.status_by_id"] = UdcOperationContract(
+            "udc.deploy.status_by_id", "POST", "/service/udc/graphql?udcRuntimeSearchDeployStatusDeployIdPost",
+            "GraphQL path.deployId，类型 udcRuntimeSearchDeployStatusDeployIdPostInputPath", "GraphQL data.data0.data.content", OperationStatus.OBSERVED, False,
+            [{"source": "components/construction/p5_builder.py", "evidence_level": "LIVE"}],
+            verification_rules=("按触发返回的 deployId 轮询终态",),
+        )
         return cls(contracts)
 
     def get(self, operation_id):

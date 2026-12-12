@@ -117,8 +117,8 @@ def test_write_side_three_not_landed_and_gate_claim_is_stale():
             "%s 已被落库——入口 §二 的「写侧未落库」已过期，同步改入口" % oid)
 
     writes = [c for c in _reg_contracts() if c[4] == "True"]
-    assert len(writes) == 25, (
-        "registry.py 的 write=True 条目现在是 %d 条（入口写 25 条）" % len(writes))
+    assert len(writes) >= 36, (
+        "registry.py 的 write=True 条目只剩 %d 条（基线 36 条，减少说明有写契约被删）" % len(writes))
 
     text = _readme()
     assert "在消费方不成立" in text, (

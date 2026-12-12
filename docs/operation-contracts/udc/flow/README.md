@@ -38,7 +38,7 @@ MERGE **照做了**：`registry.py` 里只有 `udc.microflow.function_node_tree`
 
 > 「`write=true` 策略门控未放开」「仅登记，不进入只读契约计数」
 
-**实测（2026-11-07）`registry.py` 里已有 25 条 `write=True` 条目**：
+**实测（2026-11-07）`registry.py` 里已有 36 条 `write=True` 条目**：
 `udc.deploy.normal`、`udc.microflow.create` / `check_schema` / `update`、
 `udc.enum.*`（4 条）、`udc.custom_object.*`（3 条）、`udc.option_set.*`（4 条）、
 `udc.parameter.*`（2 条）、`udc.serial.create` / `delete`、

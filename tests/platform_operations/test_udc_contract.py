@@ -5,7 +5,7 @@ from components.platform_operations.udc import UdcEntityAdapter
 def test_entity_contract_exposes_verified_read_operations():
     registry=UdcOperationRegistry.default()
     create=registry.get("udc.entity.create")
-    assert create.status == OperationStatus.VERIFIED_STATIC_BYTECODE
+    assert create.status == OperationStatus.OBSERVED
     assert create.http_method == "POST"
     assert create.path == "/udc/entity"
     assert create.request_type == "com.seeyon.udc.common.dto.EntityDto"

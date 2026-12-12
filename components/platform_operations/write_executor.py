@@ -99,14 +99,23 @@ class WriteExecutor:
     def _envelope(body: Any) -> tuple[bool, str | None, Any, str | None]:
         """解析 xiaozhua 业务信封。返回 (ok, code, status, traceId)。
 
-        判据：HTTP 2xx 且业务 ``status == 0``。**BOOT_0000 / HTTP 200 单独不作为成功**，
-        这是仓库既有铁律（TASK-GOAL 硬约束第 1 条）。
+        两种形态都要认：
+        - REST：``{code, status, traceId, data:{content}}``
+        - GraphQL：``{traceId, data:{<rootField>:{code, status, message, data:{content}}}}``
+          （内层才是业务码；只看顶层会把成功读成失败，2026-12-12 实测）
+        判据：HTTP 2xx 且业务 ``status == 0``。**BOOT_0000 / HTTP 200 单独不作为成功**。
         """
         if not isinstance(body, dict):
             return False, None, None, None
-        code = body.get("code")
-        status = body.get("status")
         trace = body.get("traceId")
+        code, status = body.get("code"), body.get("status")
+        if status is None:
+            data = body.get("data")
+            if isinstance(data, dict):
+                for value in data.values():
+                    if isinstance(value, dict) and "status" in value:
+                        code, status = value.get("code"), value.get("status")
+                        break
         ok = (status == 0) and (code in (None, "BOOT_0000"))
         return ok, code, status, trace
 

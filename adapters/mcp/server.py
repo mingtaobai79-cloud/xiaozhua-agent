@@ -25,6 +25,7 @@ SERVER_INFO = {"name": "xiaozhua-mcp", "version": "0.1.0"}
 # schema 由 inspect 签名自动生成（`_schema_from_callable`），加一个 key 即可，不用手抄。
 TOOL_KEYS = (
     "dispatch", "generate", "generate_from_requirement", "live_probe", "deploy_plan",
+    "udc_contract_search", "udc_write",
     # ---- 运行期日志（Loki，经 Grafana datasource proxy，只读）----
     "logs_search", "logs_labels", "logs_envs",
     # ---- 以下 9 个此前未接入 MCP ----
@@ -77,6 +78,8 @@ MCP_TOOL_NAMES = {
     "generate_from_requirement": "xiaozhua_generate_from_requirement",
     "live_probe": "xiaozhua_live_probe",
     "deploy_plan": "xiaozhua_deploy_plan",
+    "udc_contract_search": "xiaozhua_udc_contract_search",
+    "udc_write": "xiaozhua_udc_write",
     "logs_search": "xiaozhua_logs_search",
     "logs_labels": "xiaozhua_logs_labels",
     "logs_envs": "xiaozhua_logs_envs",
@@ -220,9 +223,11 @@ def build_tool_schemas(caps: dict[str, Callable]) -> list[dict]:
                        "给了 query 就原样当 LogQL；否则按 namespace/app/pod/grep 拼 selector。",
         "logs_labels": "列日志 label（不传 label 返回全部 label 名，传了返回取值），用来发现 app / pod / namespace。",
         "logs_envs": "已配置的日志环境 + 每个环境能否列 label（连通性自检）。",
+        "udc_contract_search": "离线查 UDC 接口契约、证据和回读规则，支持 operation ID、路径或常见中文动作。",
+        "udc_write": "执行已登记的 UDC 写契约。默认 DENIED；需 confirm=True 且 cdp_port 或 host+cookie。"
+                      "写成功只回 LIVE_ATTEMPTED，必须按契约 verification_rules 回读才算通过。",
         "deploy_plan": "生成 4 步部署方案 data（readonly_plan=True，只读出方案；写由宿主执行）。"
-                       "steps op 链：entity.create→entity.attribute.create→page.create→deploy.normal"
-                       "（page.create 为 registry-gap：链级 OBSERVED_LIVE，registry 未登记）。"
+                       "steps op 链：entity.create→entity.attribute.create→page.create→deploy.normal。"
                        "子契约语义源 core/tools/udc/*.md。",
         # ---- 2026-11-08 新增 9 个 metadata 构造器（此前 bootstrap 有、MCP 没接）----
         "list_page_schema": "UDC 列表页 pageSchema 骨架（三控件 + 工具栏按钮 + 行操作事件）。"

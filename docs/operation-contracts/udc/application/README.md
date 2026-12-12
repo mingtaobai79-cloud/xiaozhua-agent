@@ -100,7 +100,7 @@
 `registry.py` L735 注册的是 `sandbox.flexible.test_status`（无前缀）。
 **同一条端点两个 key**。按名字 grep 会得出"未落库"，按路径 grep 才能对上。
 
-（这也是全仓唯一一处不带 `udc.` 前缀的应用域键——`registry.py` 128 条里 `udc.` 前缀 109 条。）
+（这也是全仓唯一一处不带 `udc.` 前缀的应用域键——`registry.py` 的 160 条里 `udc.` 前缀占绝大多数。）
 
 ### ③ 四份 LIVE_PASS 的口径各不相同
 

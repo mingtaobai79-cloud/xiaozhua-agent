@@ -3,10 +3,10 @@
 UDC / SPI 平台的操作能力包（MCP）。给 Hermes、Codex、Claude Code 这类宿主用，
 让 AI 以用户身份经平台接口真实操作 —— 建实体、配枚举、发规则、出报文。
 
-**70 个 MCP 工具**，其中平台侧 42 个（**21 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
-本地工具 22 个装上即可用。其余逐项标注状态与阻塞原因（见第 2 节生成的清单）。
+**72 个 MCP 工具**，其中平台侧 48 个（**21 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
+本地工具 24 个装上即可用。其余逐项标注状态与阻塞原因（见第 2 节生成的清单）。
 
-Test collection: `3354 tests collected`
+Test collection: `3365 tests collected`
 
 ---
 
@@ -150,14 +150,14 @@ printf '%s\n%s\n' \
 
 > 本表由 `tools/core/delivery/gen_tool_table.py` 从 `docs/delivery/tool-status.json` 生成，**不要手改**。
 
-合计 **70** 个工具：平台侧 44 个（其中 **21** 个真机验证过），本地工具 26 个（含 3 个运行期日志工具：`logs_search` / `logs_labels` / `logs_envs`）。
+合计 **72** 个工具：平台侧 48 个（其中 **21** 个真机验证过），本地工具 24 个。
 
 | 状态 | 数量 |
 |---|---:|
-| ✅ 已验证 | 43 |
-| ◐ 部分验证 | 2 |
+| ✅ 已验证 | 45 |
+| ◐ 部分验证 | 4 |
 | ⚠ 未验证 | 16 |
-| 🔒 需授权 | 1 |
+| 🔒 需授权 | 5 |
 | ❌ 已知不通 | 2 |
 
 ### 平台工具
@@ -206,6 +206,12 @@ printf '%s\n%s\n' \
 | `expression_verify` | 写 | 是 | ◐ 部分验证 | 传 CONSTANT token 报 FORMULA_6003 不支持的返回值类型: null，token 结构待查 |
 | `expression_filter` | 写 | 是 | ⚠ 未验证 | 依赖 expression_verify 的 token 结构 |
 | `entity_rule_publish` | 写 | 是 | ⚠ 未验证 | 发布不可逆，未授权 |
+| `build_watch` | 写 | 是 | ◐ 部分验证 | 离线闸门已验；真实构建需凭据文件 + allow_network |
+| `logs_search` | 只读 | 是 | 🔒 需授权 | 需 GRAFANA_USER/PASSWORD 或 GRAFANA_TOKEN |
+| `logs_labels` | 只读 | 是 | 🔒 需授权 | 需 Grafana 凭据 |
+| `logs_envs` | 只读 | 是 | 🔒 需授权 | 需 Grafana 凭据 |
+| `logs_watch` | 只读 | 是 | 🔒 需授权 | 需 Grafana 凭据 |
+| `udc_write` | 写 | 是 | ◐ 部分验证 | REST 建实体/属性与 GraphQL 删除已真实闭环；cdp_port 分支未真机跑 |
 
 ### 本地工具（不连平台，装上即可用）
 
@@ -230,12 +236,11 @@ printf '%s\n%s\n' \
 | `business_plan` | 本地 | — | ✅ 已验证 | 需求拆解+计划校验；不产节点、不连平台。三档状态 NEED_LLM/NEED_CONFIRM/BLOCKED 均实测 |
 | `business_plan_confirm` | 本地 | — | ✅ 已验证 | 确认闸门；缺项拒绝（ok=false）实测，确认后返回组装 prompt |
 | `business_action_index` | 本地 | — | ✅ 已验证 | 业务语言反查标品能力；中文业务词命中实测（发起流程/查人/上传文件），查不到明说不臆造 |
-| `platform_class_search` | 本地 | — | ✅ 已验证 | 平台后端全量类检索：21389 类/224320 方法（常用 2669 类带中文标签并优先），中文业务词实测（日期/JSON/缓存/加密/文件/流程/Excel/HTTP/锁/导出） |
-| `version` | 本地 | — | ✅ 已验证 | 自检：本进程版本号、索引来源与规模、`code_stale` / `index_stale`。查不到类或「改了不生效」时先跑它 —— 长驻 MCP 进程不重载，磁盘更新后必须重启宿主 |
-| `build_watch` | 本地 | — | ✅ 已验证 | 触发构建 → 轮询终态 → 按状态拉日志（**写操作，需 confirm**）。FAILED 拉 1 轮 error；SUCCESS 按 rounds×interval 循环拉启动期错误 |
-| `logs_watch` | 本地 | — | ✅ 已验证 | 循环拉日志并按级别归类：errorCount / warnCount / errors / failedRounds |
+| `platform_class_search` | 本地 | — | ✅ 已验证 | 平台后端全量类检索：2669类/26235方法，中文业务词实测（日期/JSON/缓存/加密/文件/流程/Excel/HTTP/锁/导出） |
 | `platform_class_methods` | 本地 | — | ✅ 已验证 | 列类方法签名；JsonUtils 28 方法、DateUtils 61 方法实测带出入参类型 |
 | `platform_class_stats` | 本地 | — | ✅ 已验证 | 索引规模统计 |
+| `version` | 本地 | — | ✅ 已验证 | 自检：版本与索引规模 |
+| `udc_contract_search` | 本地 | — | ✅ 已验证 | 离线查 UDC 契约、证据与回读规则 |
 
 <!-- END GENERATED:TOOL-TABLE -->
 
@@ -424,7 +429,7 @@ python -m pytest tests -m "offline and acceptance" -q
 **注意区分两层**：CLI 层是只读的（写操作返回 `DENIED`，规划只能 `dry-run`），
 但 MCP 工具层有真写面（见第 3 节）。任何离线输出都不能被解读为 `LIVE PASS`。
 
-Test collection: `3354 tests collected`。收集数量不等于通过数量。
+Test collection: `3365 tests collected`。收集数量不等于通过数量。
 真机验证记录在 `docs/audit/mcp-*-live-*.md`。
 
 ---

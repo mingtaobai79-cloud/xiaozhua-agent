@@ -246,6 +246,86 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
             application_id, entity_name, caption or entity_name,
             attributes, stereotype=stereotype, deploy_type=deploy_type)
 
+    def udc_write(operation: str, application_id: str, body: dict | None = None,
+                  *, cdp_port: int = 0, host: str = "", cookie: str = "",
+                  confirm: bool = False) -> dict[str, Any]:
+        """执行已登记的 UDC 写契约。
+
+        GraphQL 契约传 ``{"query": ..., "variables": {...}}``；REST 契约传裸 body。
+        默认拒绝一切写；只有 confirm=True + 传输二选一才发请求。
+        """
+        from components.platform_operations.registry import UdcOperationRegistry
+
+        registry = UdcOperationRegistry.default()
+        if not registry.has(operation):
+            return {"status": "DENIED", "reason": f"未登记的 operation：{operation}"}
+        contract = registry.get(operation)
+        if not contract.write:
+            return {"status": "DENIED", "reason": f"{operation} 不是写契约"}
+        if not confirm:
+            return {"status": "BLOCKED", "reason": "写操作需显式 confirm=True"}
+        if not cdp_port and not (host and cookie):
+            return {"status": "BLOCKED",
+                    "reason": "需要 cdp_port（推荐，cookie 不离开浏览器）或 host+cookie"}
+        path = contract.path
+        if not path.startswith("/service/"):
+            path = ("/service" + path) if path.startswith("/udc/") else "/service/udc/" + path
+        payload = body if body is not None else {}
+        if cdp_port:
+            from components.transport.page_fetch import PageFetch
+            pf = PageFetch(int(cdp_port))
+            try:
+                r = pf.post(path, payload)
+            finally:
+                pf.close()
+            resp = r.get("json") or {}
+            ok = isinstance(resp, dict) and resp.get("status") == 0
+            return {"status": "LIVE_ATTEMPTED" if ok else "FAILED", "operation": operation,
+                    "path": path, "http": r.get("http"), "response": resp, "readback": None,
+                    "note": "写成功不等于业务生效；按契约 verification_rules 回读"}
+        from components.platform_operations.write_executor import WriteExecutor
+        from components.platform_operations.write_scope import WriteScope
+        executor = WriteExecutor(
+            host, {"Cookie": cookie},
+            scope=WriteScope(application_ids={str(application_id)},
+                             operations={operation}, max_writes=1,
+                             reason="udc_write 单次授权"),
+            allow_network=allow_network)
+        ev = executor.execute(operation, path, payload, application_id=str(application_id))
+        return {"status": "LIVE_ATTEMPTED" if ev.ok else "FAILED",
+                "operation": operation, "path": path, "evidence": ev.to_dict(),
+                "readback": None,
+                "note": "写成功不等于业务生效；按契约 verification_rules 回读"}
+
+    def udc_contract_search(term: str = "", prefix: str = "", offset: int = 0,
+                            limit: int = 20) -> dict[str, Any]:
+        """离线查 UDC 接口契约。可按 operation ID、REST 路径或 GraphQL 名搜索。"""
+        from dataclasses import asdict
+        from components.platform_operations.registry import UdcOperationRegistry
+
+        aliases = {
+            "创建实体": "udc.entity.create", "修改实体": "udc.entity.graphql.update",
+            "删除实体": "udc.entity.delete", "创建属性": "udc.entity.attribute.create",
+            "修改属性": "udc.entity.attribute.update", "删除属性": "udc.entity.attribute.delete",
+            "创建页面": "udc.page.create", "修改页面": "udc.page.update",
+            "创建微流程": "udc.microflow.create", "发布微流程": "udc.microflow.publish",
+            "构建应用": "udc.deploy.normal", "构建状态": "udc.deploy.status_by_id",
+        }
+        if offset < 0 or not 1 <= limit <= 100:
+            raise ValueError("offset 须非负，limit 须在 1 至 100 之间")
+        term = term.strip().lower()
+        exact = aliases.get(term)
+        rows = []
+        for key, contract in sorted(UdcOperationRegistry.default().all().items()):
+            if not key.startswith(prefix):
+                continue
+            if exact and key != exact:
+                continue
+            if not exact and term not in f"{key} {contract.path} {contract.request_type}".lower():
+                continue
+            rows.append(asdict(contract))
+        return {"total": len(rows), "matches": rows[offset:offset + limit]}
+
     # --- 需求入口 ---
     def dispatch(intent: str, target: str | None = None) -> dict[str, Any]:
         return agent.dispatch(AgentRequest(intent, {"target": target or "request"}))
@@ -1910,6 +1990,8 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
         "live_probe": live_probe,
 
         "deploy_plan": deploy_plan,
+        "udc_contract_search": udc_contract_search,
+        "udc_write": udc_write,
         "logs_search": logs_search,
         "logs_labels": logs_labels,
         "logs_envs": logs_envs,

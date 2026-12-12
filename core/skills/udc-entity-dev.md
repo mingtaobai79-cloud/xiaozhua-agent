@@ -54,7 +54,7 @@
 |---|---|---|---|
 | 3.1 | `udc.entity.create` | POST `/service/udc/entity` | VSB→STATIC |
 | 3.2 | `udc.entity.attribute.create` | POST `/service/udc/entity/attribute` | UNKNOWN→未取证 |
-| 3.3 | `udc.page.create` | POST `/service/udc/page-info/base-info/create` | **registry-gap=UNVERIFIED（不编造）**；页创建契约=audit §二 OBSERVED_LIVE |
+| 3.3 | `udc.page.create` | POST `/service/udc/page-info/base-info/create` | `OBSERVED`，单个 PageDefinitionDto |
 | 3.4 | `udc.deploy.normal` | POST `/service/udc/runtime/deploy-normal`（body 包 `deployDto`） | OBSERVED→LIVE |
 
 ## ④ 回读验证（select-by-appid / 物理表 / 页面回读，引 audit §一 L13-18 LIVE 行号）
@@ -79,7 +79,6 @@
 | 缺 `pageType`/`pageUrl` | `BOOT_1001 pageType/pageUrl must not be null` | 补必填（audit §二 页面创建契约） |
 | 缺 `curTerminalType` | `BOOT_1000 页面终端信息为空` | 补必填（audit §二 L35） |
 | `actionType` 用了 VIEW | `BOOT_3002`（VIEW 不存在；枚举 `{NORMAL,INSERT,UPDATE,DELETE}`） | 改用合法值（audit §二 L36） |
-| `udc.page.create` registry 无登记 | registry-gap | 契约面 UNVERIFIED、不编造；页创建走 audit §二 LIVE 契约（B2 step3 纪律） |
 
 ---
 
@@ -87,7 +86,6 @@
 - 生成 Java 工程是否落 OSS/仓库（`schema_storage_key`/`sql_storage_key`）→ **UNVERIFIED**（audit §六）。
 - 前端页面/列表是否随 RELEASE 构建生成 → **UNVERIFIED**（audit §六；页创建本身由 3.3 显式完成，
   构建"是否再送页"为未探项）。
-- `udc.page.create` registry 未登记 → **UNVERIFIED/registry-gap**（B2 step3）。
 
 > **本 Skill = 在 01 UDC 样板域把 B1（事实格）+ B2（4 tool 声明）串成"建一个单据实体"的可复现打法；
 > 逐段锚在盘 LIVE/STATIC 实据 + 八件套，未直读项如实标 UNVERIFIED。** 宿主执行时由 B4（Hermes bootstrap+skill

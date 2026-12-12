@@ -1,5 +1,32 @@
 # CHANGELOG
 
+## 0.2.13 — 2026-12-12
+
+UDC 接口从「只出 body」变成「可查 + 可执行 + 必须回读」。
+
+### 做了什么
+
+```
+xiaozhua_udc_contract_search   按 operation / 路径 / GraphQL 名 / 中文动作查契约与回读规则（离线）
+xiaozhua_udc_write             执行已登记写契约
+  ├─ 默认 DENIED：未登记 operation、只读契约一律拒
+  ├─ 需 confirm=True 且 cdp_port 或 host+cookie 之一
+  └─ 只回 LIVE_ATTEMPTED：写成功不等于业务生效，必须按 verification_rules 回读
+```
+
+契约新增 12 条（实体/属性/页面/微流程/部署），每条带 `verification_rules`。
+
+### 修的真缺陷
+
+`WriteExecutor._envelope` 只读顶层 `code/status`，而 UDC GraphQL 的业务码在
+`data.<rootField>` 内层 —— 一次真实删除（已成功）因此被判成「业务失败」。
+现改为内层优先，补 5 条回归测试。
+
+### 验证
+
+- 数据迁移应用内跑通真实闭环：建实体 → 建 2 字段 → 双回读（13 属性）→ 删字段 → 删实体 → 归零
+- 写闸门 5/5 离线验证；`udc.entity.create` / `attribute.create` 升 `OBSERVED`
+
 ## 0.2.12 — 2026-11-25
 
 把「提交代码 → 构建 → 起应用 → 看日志」的后半段接上：新增 `build_watch` / `logs_watch`。

@@ -33,6 +33,8 @@ OUT = REPO / "docs" / "operation-contracts" / "mcp" / "TOOLS.md"
 # 域归属：key -> (域, 是否需要凭据, 一句话)
 DOMAIN_OF = {
     # 跨模块
+    "udc_contract_search": ("跨模块", False, "搜索 UDC 接口契约、证据和回读规则"),
+    "udc_write": ("跨模块", True, "执行已登记 UDC 写契约（需 confirm + 传输）"),
     "dispatch": ("跨模块", False, "按 intent 路由到组件"),
     # 需求 → 计划 → 挑工具（不产节点；plan_confirm 是组装前的确认闸门）
     "business_plan": ("跨模块", False, "业务需求拆解：口语 → 业务要素表 + 待澄清问题"),
@@ -44,6 +46,9 @@ DOMAIN_OF = {
     "version": ("跨模块", False, "自检：版本/索引规模/进程是否落后于磁盘"),
     "build_watch": ("application", True, "构建→轮询终态→拉日志（写，需 confirm）"),
     "logs_watch": ("application", False, "循环拉日志并按级别归类（只读）"),
+    "logs_search": ("application", False, "查询运行期日志（只读）"),
+    "logs_labels": ("application", False, "查询日志标签（只读）"),
+    "logs_envs": ("application", False, "检查日志环境（只读）"),
     "generate": ("跨模块", False, "实体 → 后端骨架 + 前端页面定义"),
     "generate_from_requirement": ("跨模块", False, "自然语言 → 实体模型"),
     "live_probe": ("跨模块", False, "活体只读探测（默认离线 BLOCKED）"),

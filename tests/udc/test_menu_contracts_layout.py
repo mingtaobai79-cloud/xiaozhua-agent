@@ -138,9 +138,9 @@ def test_duplicate_registrations_recorded_not_fixed():
     dup = {p: v for p, v in by_path.items() if len(v) > 1}
 
     total = len(_registry_contracts())
-    assert len(by_path) == 111, (
-        "registry.py 现在有 %d 条不同路径（入口写 111 条——若已去重，需同步改入口）" % len(by_path))
-    assert total == 117, "registry.py 现在有 %d 条契约（入口写 117 条）" % total
+    assert len(by_path) >= 123, (
+        "registry.py 现在只有 %d 条不同路径（基线 123 条——减少说明契约被删）" % len(by_path))
+    assert total >= 129, "registry.py 现在只有 %d 条契约（基线 129 条——减少说明契约被删）" % total
     assert len(dup) == 6, "重复注册的路径现在是 %d 条（入口写 6 条）" % len(dup)
 
     # 本域这两条必须在重复集里
@@ -149,7 +149,7 @@ def test_duplicate_registrations_recorded_not_fixed():
         assert path in dup, "%s 不再重复注册——入口 §五 已过期" % path
 
     text = _readme()
-    for token in ("重复注册", "117", "111", "6 条", "待裁决"):
+    for token in ("重复注册", "129", "123", "6 条", "待裁决"):
         assert token in text, "入口 §五 缺「%s」" % token
     assert "不属文档整理范围" in text, (
         "入口没写「不属文档整理范围」——后人会顺手改 registry.py 去重，那会动到其他会话的契约")

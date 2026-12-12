@@ -55,7 +55,7 @@ column/setting/role 三域）。14 个子域里只有 3 个有自己的 `README.
 
 | 事实 | 数值 |
 |---|---|
-| `registry.py` 现有契约条数 | **128** 条（`UdcOperationContract(` 出现 122 次 + 复用的 6 条） |
+| `registry.py` 现有契约条数 | **160** 条（运行时 `all()` 口径；文本构造 134 处 + 循环规格展开） |
 | registry.py 文件头部对 UDC-MERGE 的记录 | L129 / L134 / L145 / L160 四条「批 1/批 2/微批 3 照抄自 `<域>/registry-entries.md`」 |
 | 9 份文档共提出的 operation_id | **42** 条 |
 | 其中**已在 registry.py 中** | **37** 条（88%） |

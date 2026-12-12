@@ -60,6 +60,8 @@ CASES = {
     "spi_catalog": ({}, ("status", "conclusion_docs")),
     "version": ({}, ("version", "classes", "indexSource")),
     # 构建是写操作：离线/不带 confirm 必须回 BLOCKED（这条同时验证闸门没被拆）
+    "udc_contract_search": ({"term": "修改实体"}, ("matches",)),
+    "udc_write": ({"operation": "udc.entity.create", "application_id": APP}, ("status",)),
     "build_watch": ({"app_id": APP}, ("status",)),
     "logs_watch": ({"rounds": 1}, ("rounds", "errorCount")),
 

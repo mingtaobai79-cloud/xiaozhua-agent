@@ -536,6 +536,76 @@
       "auth": false,
       "status": "VERIFIED",
       "note": "索引规模统计"
+    },
+    {
+      "key": "build_watch",
+      "kind": "write",
+      "write": true,
+      "auth": true,
+      "status": "PARTIAL",
+      "note": "构建→轮询终态→拉日志",
+      "blocker": "离线闸门已验；真实构建需凭据文件 + allow_network"
+    },
+    {
+      "key": "logs_search",
+      "kind": "read",
+      "write": false,
+      "auth": true,
+      "status": "NEEDS_AUTH",
+      "note": "查 Loki 日志",
+      "blocker": "需 GRAFANA_USER/PASSWORD 或 GRAFANA_TOKEN"
+    },
+    {
+      "key": "logs_labels",
+      "kind": "read",
+      "write": false,
+      "auth": true,
+      "status": "NEEDS_AUTH",
+      "note": "列日志 label",
+      "blocker": "需 Grafana 凭据"
+    },
+    {
+      "key": "logs_envs",
+      "kind": "read",
+      "write": false,
+      "auth": true,
+      "status": "NEEDS_AUTH",
+      "note": "日志环境连通性自检",
+      "blocker": "需 Grafana 凭据"
+    },
+    {
+      "key": "logs_watch",
+      "kind": "read",
+      "write": false,
+      "auth": true,
+      "status": "NEEDS_AUTH",
+      "note": "循环拉日志并归类",
+      "blocker": "需 Grafana 凭据"
+    },
+    {
+      "key": "version",
+      "kind": "local",
+      "write": false,
+      "auth": false,
+      "status": "VERIFIED",
+      "note": "自检：版本与索引规模"
+    },
+    {
+      "key": "udc_contract_search",
+      "kind": "local",
+      "write": false,
+      "auth": false,
+      "status": "VERIFIED",
+      "note": "离线查 UDC 契约、证据与回读规则"
+    },
+    {
+      "key": "udc_write",
+      "kind": "write",
+      "write": true,
+      "auth": true,
+      "status": "PARTIAL",
+      "note": "执行已登记写契约",
+      "blocker": "REST 建实体/属性与 GraphQL 删除已真实闭环；cdp_port 分支未真机跑"
     }
   ]
 }
