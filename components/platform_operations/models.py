@@ -38,6 +38,9 @@ class UdcOperationContract:
     evidence: list[dict[str, Any]] = field(default_factory=list)
     required_inputs: tuple[str, ...] = ()
     verification_rules: tuple[str, ...] = ()
+    # 写后回读规格：{"path": "/service/udc/entity/{id}", "id_from": "content"|"request:<field>",
+    # "expect": "exists"|"absent"}。没有规格就只能 SKIPPED，不许假装校验过。
+    readback: Mapping[str, Any] | None = None
 
     @property
     def http_method(self):

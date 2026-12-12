@@ -94,6 +94,22 @@ class WriteExecutor:
                 parsed = raw[:800]
             return e.code, parsed, dict(e.headers)
 
+    # ---------------------------------------------------------------- 底层 GET（回读用）
+    def read(self, path: str) -> Any:
+        """只读回读。与写共用 allow_network 闸；不进 scope 写配额（它不改变任何东西）。"""
+        if not self.allow_network:
+            raise PermissionError("allow_network=False，拒绝任何网络请求")
+        req = urllib.request.Request(f"{self.base_url}{path}", headers=self.headers, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                raw = r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            raw = e.read().decode("utf-8", "replace")
+        try:
+            return json.loads(raw)
+        except Exception:
+            return {"raw": raw[:800]}
+
     # ---------------------------------------------------------------- 业务信封
     @staticmethod
     def _envelope(body: Any) -> tuple[bool, str | None, Any, str | None]:

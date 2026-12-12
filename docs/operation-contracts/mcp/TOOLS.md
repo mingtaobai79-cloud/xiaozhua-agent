@@ -40,7 +40,7 @@ MCP 工具总数          72
 | `xiaozhua_generate_from_requirement` | `text`, `application_id` | — | 自然语言 → 实体模型 |
 | `xiaozhua_live_probe` | — | `cred_file` | 活体只读探测（默认离线 BLOCKED） |
 | `xiaozhua_udc_contract_search` | — | `term`, `prefix`, `offset`, `limit` | 搜索 UDC 接口契约、证据和回读规则 |
-| `xiaozhua_udc_write` 🔑 | `operation`, `application_id` | `body`, `cdp_port`, `host`, `cookie`, `confirm` | 执行已登记 UDC 写契约（需 confirm + 传输） |
+| `xiaozhua_udc_write` 🔑 | `operation`, `application_id` | `body`, `cdp_port`, `host`, `cookie`, `confirm`, `verify` | 执行已登记 UDC 写契约（需 confirm + 传输） |
 | `xiaozhua_capability_index` | — | `domain` | 九大域能力总索引 |
 | `xiaozhua_repo_state` | `repo_dir` | `recent` | 客开仓库只读状态 |
 | `xiaozhua_repo_sync` | `repo_dir`, `action`, `confirm` | `message`, `paths` | 客开仓库写操作（confirm 授权） |

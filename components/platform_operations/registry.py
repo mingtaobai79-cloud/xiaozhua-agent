@@ -1111,6 +1111,17 @@ class UdcOperationRegistry:
             [{"source": "components/construction/p5_builder.py", "evidence_level": "LIVE"}],
             verification_rules=("按触发返回的 deployId 轮询终态",),
         )
+        # ---- 写后回读规格（只登记有真实回读证据的；其余留给 SKIPPED）----
+        for op_id, spec in {
+            "udc.entity.create": {"path": "/service/udc/entity/{id}", "id_from": "content", "expect": "exists"},
+            "udc.entity.attribute.create": {"path": "/service/udc/entity/attribute/{id}", "id_from": "content", "expect": "exists"},
+            "udc.entity.delete": {"path": "/service/udc/entity/{id}", "id_from": "request:id", "expect": "absent"},
+            "udc.entity.graphql.delete": {"path": "/service/udc/entity/{id}", "id_from": "request:id", "expect": "absent"},
+            "udc.entity.attribute.delete": {"path": "/service/udc/entity/attribute/{id}", "id_from": "request:id", "expect": "absent"},
+            "udc.entity.attribute.graphql.delete": {"path": "/service/udc/entity/attribute/{id}", "id_from": "request:id", "expect": "absent"},
+        }.items():
+            if op_id in contracts:
+                contracts[op_id] = replace(contracts[op_id], readback=spec)
         return cls(contracts)
 
     def get(self, operation_id):

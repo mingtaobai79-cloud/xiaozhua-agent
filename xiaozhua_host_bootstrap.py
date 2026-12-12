@@ -248,11 +248,13 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
 
     def udc_write(operation: str, application_id: str, body: dict | None = None,
                   *, cdp_port: int = 0, host: str = "", cookie: str = "",
-                  confirm: bool = False) -> dict[str, Any]:
-        """执行已登记的 UDC 写契约。
+                  confirm: bool = False, verify: bool = True) -> dict[str, Any]:
+        """执行已登记的 UDC 写契约，并按契约的 readback 规格自动回读校验。
 
         GraphQL 契约传 ``{"query": ..., "variables": {...}}``；REST 契约传裸 body。
         默认拒绝一切写；只有 confirm=True + 传输二选一才发请求。
+        ``verify=True``（默认）时写成功后按 id 回读：VERIFIED / MISMATCH / SKIPPED。
+        回读只判"这条记录进去了/删掉了"，字段对不对仍按 verification_rules 看。
         """
         from components.platform_operations.registry import UdcOperationRegistry
 
@@ -280,8 +282,11 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
                 pf.close()
             resp = r.get("json") or {}
             ok = isinstance(resp, dict) and resp.get("status") == 0
+            verification = ({"status": "SKIPPED", "reason": "cdp 通道只有 POST，回读需 host+cookie"}
+                            if verify else None)
             return {"status": "LIVE_ATTEMPTED" if ok else "FAILED", "operation": operation,
-                    "path": path, "http": r.get("http"), "response": resp, "readback": None,
+                    "path": path, "http": r.get("http"), "response": resp,
+                    "verification": verification,
                     "note": "写成功不等于业务生效；按契约 verification_rules 回读"}
         from components.platform_operations.write_executor import WriteExecutor
         from components.platform_operations.write_scope import WriteScope
@@ -292,10 +297,18 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
                              reason="udc_write 单次授权"),
             allow_network=allow_network)
         ev = executor.execute(operation, path, payload, application_id=str(application_id))
+        verification = None
+        if verify and ev.ok:
+            from components.platform_operations.verify import run_readback
+            verification = run_readback(contract, response_body=ev.response_body,
+                                        request_body=payload, fetch=executor.read)
+            ev.readback = verification
+            ev.readback_ok = verification.get("status") == "VERIFIED"
         return {"status": "LIVE_ATTEMPTED" if ev.ok else "FAILED",
                 "operation": operation, "path": path, "evidence": ev.to_dict(),
-                "readback": None,
-                "note": "写成功不等于业务生效；按契约 verification_rules 回读"}
+                "verification": verification, "readback": verification,
+                "note": ("写成功不等于业务生效；verification=VERIFIED 表示按 id 回读已对上，"
+                         "字段级一致性看 verification_rules")}
 
     def udc_contract_search(term: str = "", prefix: str = "", offset: int = 0,
                             limit: int = 20) -> dict[str, Any]:
