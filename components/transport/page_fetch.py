@@ -117,6 +117,30 @@ class PageFetch:
 
     # ---------------- 对外的两个方法 ----------------
 
+    def _request(self, expr: str) -> Dict[str, Any]:
+        """跑一段 fetch 表达式，统一收拾 CDP 回包并尽量解析 json。"""
+        r = self._eval(expr)
+        if not isinstance(r, dict):
+            return {"status": -1, "error": "unexpected CDP reply: %r" % (r,)}
+        if "body" in r:
+            try:
+                r["json"] = json.loads(r["body"])
+            except ValueError:
+                pass
+        return r
+
+    def get(self, path: str, *, limit: int = 200_000) -> Dict[str, Any]:
+        """GET 站点资源（写后回读用）。返回结构与 post 一致。"""
+        url = path if path.startswith("http") else self.origin + path
+        expr = (
+            "fetch(%s, {method:'GET', credentials:'include'})"
+            "  .then(async r => { const t = await r.text();"
+            "    return {status:r.status, len:t.length, body:t.slice(0,%d)}; })"
+            "  .catch(e => ({status:-1, error:String(e)}))"
+            % (json.dumps(url), limit)
+        )
+        return self._request(expr)
+
     def post(self, path: str, body: Any, *, limit: int = 200_000) -> Dict[str, Any]:
         """POST 到站点。path 可以是相对路径，也可以是完整 URL。
 
@@ -132,15 +156,7 @@ class PageFetch:
             "  .catch(e => ({status:-1, error:String(e)}))"
             % (json.dumps(url), json.dumps(payload, ensure_ascii=False), limit)
         )
-        r = self._eval(expr)
-        if not isinstance(r, dict):
-            return {"status": -1, "error": "unexpected CDP reply: %r" % (r,)}
-        if "body" in r:
-            try:
-                r["json"] = json.loads(r["body"])
-            except ValueError:
-                pass
-        return r
+        return self._request(expr)
 
     def close(self) -> None:
         try:

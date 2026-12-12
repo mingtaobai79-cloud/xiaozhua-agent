@@ -604,8 +604,8 @@
       "write": true,
       "auth": true,
       "status": "PARTIAL",
-      "note": "执行已登记写契约",
-      "blocker": "REST 建实体/属性与 GraphQL 删除已真实闭环；cdp_port 分支未真机跑"
+      "note": "执行已登记写契约，并自带写后回读校验",
+      "blocker": "cdp 与 host+cookie 两条通道均已真机闭环（create/delete 自动回读 VERIFIED）；53 条写契约中只有 6 条登记了回读规格，其余只能 SKIPPED"
     }
   ]
 }

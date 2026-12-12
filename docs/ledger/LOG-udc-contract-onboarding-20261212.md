@@ -67,3 +67,17 @@
 已改为内层优先并加 5 条回归测试。
 
 证据：`customer-evidence:udc-probe-20261212/`（含 SUMMARY 与 6 份原始响应）。
+
+## 追加：cdp 通道写后自校验（真机，2026-12-12 晚）
+
+- 发现：新版浏览器禁止在默认 profile 上开远程调试，flag 静默失效；须独立 `--user-data-dir`。
+  这是此前端口连不通的真实原因，与网络代理无关。
+- `PageFetch` 加 `get()`（`credentials:'include'`，cookie 不出浏览器），与 `post` 共用回包解析。
+- `udc_write` 的 cdp 分支接上 `run_readback`，并改用 `WriteExecutor._envelope` 判业务码。
+  修前：GraphQL 删除被判 FAILED（业务码在 `data.<rootField>` 内层，顶层无 status）。
+- 真机结果（目标应用 `<target-app>`，实体名 `xzhToolVerify*`）：
+  - create → `LIVE_ATTEMPTED` + `VERIFIED`（`present=true`）
+  - delete → `LIVE_ATTEMPTED` + `VERIFIED`（`expect=absent`, `present=false`）
+  - 二次 delete → `FAILED`（`UDC_ENTITY_0007`，符合预期）
+  - 终态：应用实体数回到 16，无探针残留
+- 证据：原始 traceId 与 id 留在仓外 `customer-evidence:udc-probe-20261212/`，本文件只留事实与结论。

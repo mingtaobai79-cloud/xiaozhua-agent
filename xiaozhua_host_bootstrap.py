@@ -274,20 +274,25 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
             path = ("/service" + path) if path.startswith("/udc/") else "/service/udc/" + path
         payload = body if body is not None else {}
         if cdp_port:
+            from components.platform_operations.verify import run_readback
+            from components.platform_operations.write_executor import WriteExecutor
             from components.transport.page_fetch import PageFetch
             pf = PageFetch(int(cdp_port))
             try:
                 r = pf.post(path, payload)
+                resp = r.get("json") or {}
+                ok, code, _status, _trace = WriteExecutor._envelope(resp)
+                verification = None
+                if verify and ok:
+                    verification = run_readback(
+                        contract, response_body=resp, request_body=payload,
+                        fetch=lambda q: (pf.get(q) or {}).get("json") or {})
             finally:
                 pf.close()
-            resp = r.get("json") or {}
-            ok = isinstance(resp, dict) and resp.get("status") == 0
-            verification = ({"status": "SKIPPED", "reason": "cdp 通道只有 POST，回读需 host+cookie"}
-                            if verify else None)
             return {"status": "LIVE_ATTEMPTED" if ok else "FAILED", "operation": operation,
-                    "path": path, "http": r.get("http"), "response": resp,
-                    "verification": verification,
-                    "note": "写成功不等于业务生效；按契约 verification_rules 回读"}
+                    "path": path, "http": r.get("status"), "business_code": code,
+                    "response": resp, "verification": verification,
+                    "note": "写成功不等于业务生效；verification=VERIFIED 表示按 id 回读已对上"}
         from components.platform_operations.write_executor import WriteExecutor
         from components.platform_operations.write_scope import WriteScope
         executor = WriteExecutor(
