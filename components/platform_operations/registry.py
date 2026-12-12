@@ -1122,6 +1122,40 @@ class UdcOperationRegistry:
         }.items():
             if op_id in contracts:
                 contracts[op_id] = replace(contracts[op_id], readback=spec)
+        # ---- 组装入口：契约 → 产出 body 的 MCP 工具（测试会核对这些名字真实存在）----
+        for op_id, builder in {
+            "udc.index.create": "index_body",
+            "udc.enum.create": "enum_body",
+            "udc.enum.item.create": "enum_item_body",
+            "udc.enum.category.create": "enum_category_body",
+            "udc.custom_object.create": "dto_body",
+            "udc.event.create": "event_body",
+            "udc.option_set.category.create": "option_set_category_body",
+            "udc.option_set.create": "option_set_body",
+            "udc.option_set.item.create": "option_set_item_body",
+            "udc.attribute_set.create": "attribute_set_body",
+            "udc.scalability.option.create": "scalability_option_body",
+            "udc.scalability.field.create": "scalability_field_body",
+            "udc.qrcode.create": "qrcode_body",
+            "udc.serial.create": "serial_scheme_body",
+            "udc.parameter.create": "parameter_body",
+            "udc.excel.template.create": "excel_template_body",
+            "udc.app.dependency.add": "app_dependency_body",
+            "udc.deploy.normal": "app_deploy_body",
+            "udc.entity.rule.publish": "entity_rule_body",
+            "udc.microflow.create": "microflow_create_body",
+            "udc.refer.config.create": "refer_config_body",
+            "udc.event.data.create": "event_data_body",
+            "udc.filter.plan.create": "filter_plan_body",
+            "udc.deploy.deploy_normal": "app_deploy_body",
+            "setting.attribute_set.create": "attribute_set_body",
+            "setting.excel.template.create": "excel_template_body",
+            "setting.qrcode.rule.create": "qrcode_body",
+            "setting.scalability.create": "scalability_field_body",
+            "setting.scalability.group.create": "scalability_option_body",
+        }.items():
+            if op_id in contracts:
+                contracts[op_id] = replace(contracts[op_id], body_builder=builder)
         return cls(contracts)
 
     def get(self, operation_id):

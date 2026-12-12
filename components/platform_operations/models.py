@@ -41,6 +41,8 @@ class UdcOperationContract:
     # 写后回读规格：{"path": "/service/udc/entity/{id}", "id_from": "content"|"request:<field>",
     # "expect": "exists"|"absent"}。没有规格就只能 SKIPPED，不许假装校验过。
     readback: Mapping[str, Any] | None = None
+    # 组装入口：产出这条契约 body 的 MCP 工具名（空 = 没有专用构造器，按 DTO 手拼）
+    body_builder: str = ""
 
     @property
     def http_method(self):
