@@ -359,10 +359,12 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
             from components.transport.page_fetch import PageFetch
             pf = PageFetch(int(cdp_port))
             try:
-                blocked = _pre_check(lambda q, b: ((pf.post(q, b) or {}).get("json") or {}))
-                if blocked:
-                    return blocked
+                # 前置校验（pre_check）与主写**同一个超时分支**：checkSchema 那一步超时同样返回
+                # TIMEOUT_UNKNOWN（不抛到调用方），语义一致。
                 try:
+                    blocked = _pre_check(lambda q, b: ((pf.post(q, b) or {}).get("json") or {}))
+                    if blocked:
+                        return blocked
                     r = pf.post(path, payload)
                 except Exception as exc:
                     # 浏览器通道超时 ≠ 没写：实测 2026-12-16 两次 cdp 写 120s 超时后

@@ -256,3 +256,62 @@ def test_precheck_runs_on_executor_channel_too(monkeypatch, rule_dto):
     assert got["status"] == "LIVE_ATTEMPTED", got
     assert _Exec.last.read_post_calls == ["/service/udc/microflow/checkSchema"]
     assert _Exec.last.posts == ["/service/udc/microflow/create"]
+
+class WebSocketTimeoutException(Exception):
+    """与 websocket-client 同名同形（按类名捕获，不引入该依赖）。"""
+
+
+class _TimeoutOnCheckPF:
+    """checkSchema 那一步就超时（WebSocketTimeoutException）。"""
+    calls = 0
+    closed = 0
+
+    def __init__(self, port=0):
+        pass
+
+    def post(self, path, body, **kw):
+        _TimeoutOnCheckPF.calls += 1
+        raise WebSocketTimeoutException("timed out at checkSchema")
+
+    def get(self, *a, **k):
+        raise AssertionError("超时后不应继续回读")
+
+    def close(self):
+        _TimeoutOnCheckPF.closed += 1
+
+
+def test_precheck_timeout_returns_timeout_unknown_not_raise(monkeypatch, rule_dto):
+    """pre_check 与主写同一个超时分支：checkSchema 超时也返回 TIMEOUT_UNKNOWN，不抛给调用方。"""
+    import components.transport.page_fetch as pf_mod
+    _TimeoutOnCheckPF.calls = 0
+    _TimeoutOnCheckPF.closed = 0
+    monkeypatch.setattr(pf_mod, "PageFetch", _TimeoutOnCheckPF)
+    caps = bootstrap(allow_network=False, credential_file=None)
+    got = caps["udc_write"]("udc.entity.rule.publish", "900", rule_dto, cdp_port=9999, confirm=True)
+    assert got["status"] == "TIMEOUT_UNKNOWN", got
+    assert got["operation"] == "udc.entity.rule.publish"
+    assert "回读" in got["note"] and "重发" in got["note"]
+    assert _TimeoutOnCheckPF.calls == 1 and _TimeoutOnCheckPF.closed == 1
+
+
+def test_list_path_supports_three_levels():
+    """选项项在 categories[].enums[].udcEnumItemDtoList —— 多层 [] 路径要能取到。"""
+    spec = {
+        "method": "POST",
+        "path": "/service/udc/graphql?udcUdcEnumCategorySelectCategoryAndEnumPost",
+        "body": {"query": "q", "variables": {"params0": {"appId": "$app_id"}}},
+        "list_path": "categories[].enums[].udcEnumItemDtoList",
+        "match": {"field": "id", "from": "response", "value": "$content"},
+        "expect": "exists",
+    }
+    content = {"validate": True, "enums": None, "categories": [
+        {"id": "c1", "enums": [
+            {"id": "e1", "udcEnumItemDtoList": [{"id": "item-A", "itemValue": "ONE"}]},
+            {"id": "e2", "udcEnumItemDtoList": []},
+        ]},
+        {"id": "c2", "enums": []},
+    ]}
+    got = _run(spec, content="item-A", items=content)
+    assert got["status"] == "VERIFIED" and got["list_len"] == 1
+    got2 = _run(dict(spec, expect="absent"), content="item-Z", items=content)
+    assert got2["status"] == "VERIFIED" and got2["present"] is False
