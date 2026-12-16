@@ -161,3 +161,40 @@ def test_envelope_with_non_dict_body_is_denied(monkeypatch):
                             cdp_port=9999, confirm=True, verify=False)
     assert got["status"] == "DENIED" and "dict" in got["reason"], got
     assert _FakePF.sent == [], "信封 body 非 dict 时一个请求都不许发"
+
+
+class _BigListPF:
+    """cdp 通道：写返回 id=77，回读列表 5000 条（模拟整表几百 KB）。"""
+    post_calls = []
+
+    def __init__(self, port=0):
+        pass
+
+    def post(self, path, body, **kw):
+        _BigListPF.post_calls.append((path, body, kw))
+        if "graphql" in path or "create" in path:
+            return {"status": 200, "json": {"code": "BOOT_0000", "status": 0, "data": {"content": "77"}}}
+        items = [{"id": str(i), "name": f"e{i}"} for i in range(5000)]
+        return {"status": 200, "json": {"code": "BOOT_0000", "status": 0, "data": {"content": items}}}
+
+    def get(self, path, **kw):
+        return {"status": 200, "json": {"code": "BOOT_0000", "status": 0, "data": {"content": {"id": "77"}}}}
+
+    def close(self):
+        pass
+
+
+def test_cdp_readback_post_raises_response_limit(monkeypatch):
+    """回读列表整表几百 KB：cdp 回读的 limit 必须比默认 200_000 大，否则 json 截断误判 FAILED。"""
+    import components.transport.page_fetch as pf_mod
+    _BigListPF.post_calls = []
+    monkeypatch.setattr(pf_mod, "PageFetch", _BigListPF)
+    _patch_registry(monkeypatch)
+    caps = bootstrap(allow_network=False, credential_file=None)
+    got = caps["udc_write"]("udc.enum.create", "1", {"name": "SmokeEnum"},
+                            cdp_port=9999, confirm=True)
+    assert got["status"] == "LIVE_ATTEMPTED", got
+    assert got["verification"]["status"] == "VERIFIED", got["verification"]
+    rb_calls = [c for c in _BigListPF.post_calls if c[0].endswith("/udc-enum/list")]
+    assert len(rb_calls) == 1
+    assert rb_calls[0][2].get("limit", 0) >= 2_000_000, rb_calls[0][2]

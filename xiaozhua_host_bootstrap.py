@@ -315,7 +315,10 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
                     verification = run_readback(
                         contract, response_body=resp, request_body=payload,
                         fetch=lambda q: (pf.get(q) or {}).get("json") or {},
-                        post=lambda q, b: (pf.post(q, b) or {}).get("json") or {},
+                        # 回读列表整表可能几百 KB（实测 udc-enum/list 约 447KB），
+                        # PageFetch.post 默认只取前 200_000 字符，会被截断致 json 解析失败 →
+                        # 回读误判 FAILED。回读专用调用把上限放到 2MB。
+                        post=lambda q, b: (pf.post(q, b, limit=2_000_000) or {}).get("json") or {},
                         application_id=application_id)
             finally:
                 pf.close()
