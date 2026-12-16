@@ -307,7 +307,19 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
             from components.transport.page_fetch import PageFetch
             pf = PageFetch(int(cdp_port))
             try:
-                r = pf.post(path, payload)
+                try:
+                    r = pf.post(path, payload)
+                except Exception as exc:
+                    # 浏览器通道超时 ≠ 没写：实测 2026-12-16 两次 cdp 写 120s 超时后
+                    # 记录其实已落库（回包丢了）。所以不冒充 FAILED、也不自动重发，
+                    # 只报 TIMEOUT_UNKNOWN，让调用方先按只读面回读再决定。
+                    if type(exc).__name__ not in ("WebSocketTimeoutException", "TimeoutError"):
+                        raise
+                    return {"status": "TIMEOUT_UNKNOWN", "operation": operation,
+                            "path": path, "http": None, "business_code": None,
+                            "response": None, "verification": None,
+                            "note": ("浏览器通道超时：请求可能已发出并已落库（回包丢了）。"
+                                     "先按只读面回读确认，再决定是否重发；不要直接重试写入")}
                 resp = r.get("json") or {}
                 ok, code, _status, _trace = WriteExecutor._envelope(resp)
                 verification = None

@@ -198,3 +198,65 @@ def test_cdp_readback_post_raises_response_limit(monkeypatch):
     rb_calls = [c for c in _BigListPF.post_calls if c[0].endswith("/udc-enum/list")]
     assert len(rb_calls) == 1
     assert rb_calls[0][2].get("limit", 0) >= 2_000_000, rb_calls[0][2]
+
+
+class WebSocketTimeoutException(Exception):
+    """与 websocket-client 同名同形（这里按类名捕获，不引入该依赖）。"""
+
+
+class _TimeoutPF:
+    calls = 0
+    closed = 0
+
+    def __init__(self, port=0):
+        pass
+
+    def post(self, path, body, **kw):
+        _TimeoutPF.calls += 1
+        raise WebSocketTimeoutException("timed out")
+
+    def get(self, *a, **k):
+        raise AssertionError("超时后不应在同一连接上继续回读")
+
+    def close(self):
+        _TimeoutPF.closed += 1
+
+
+def test_cdp_timeout_reports_timeout_unknown_not_failed(monkeypatch):
+    """cdp 写超时 ≠ 没写（2026-12-16 实测两次超时后记录已落库）：报 TIMEOUT_UNKNOWN。"""
+    import components.transport.page_fetch as pf_mod
+    _TimeoutPF.calls = 0
+    _TimeoutPF.closed = 0
+    monkeypatch.setattr(pf_mod, "PageFetch", _TimeoutPF)
+    caps = bootstrap(allow_network=False, credential_file=None)
+    got = caps["udc_write"]("udc.enum.create", "1", {"name": "x"}, cdp_port=9999,
+                            confirm=True)
+    assert got["status"] == "TIMEOUT_UNKNOWN", got
+    assert got["operation"] == "udc.enum.create" and got["path"] == "/service/udc/graphql?udcEnumPost"
+    assert got["verification"] is None and got["http"] is None
+    assert "回读" in got["note"] and "重发" in got["note"]
+    assert _TimeoutPF.calls == 1, "只发一次，不自动重试"
+    assert _TimeoutPF.closed == 1, "连接必须关掉"
+
+
+class _BoomPF:
+    def __init__(self, port=0):
+        pass
+
+    def post(self, path, body, **kw):
+        raise RuntimeError("boom")
+
+    def close(self):
+        pass
+
+
+def test_cdp_non_timeout_error_is_not_swallowed(monkeypatch):
+    import components.transport.page_fetch as pf_mod
+    monkeypatch.setattr(pf_mod, "PageFetch", _BoomPF)
+    caps = bootstrap(allow_network=False, credential_file=None)
+    try:
+        caps["udc_write"]("udc.enum.create", "1", {"name": "x"}, cdp_port=9999, confirm=True)
+    except RuntimeError as exc:
+        assert "boom" in str(exc)
+    else:
+        raise AssertionError("非超时异常必须照常抛出，不能被误报成 TIMEOUT_UNKNOWN")

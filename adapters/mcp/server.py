@@ -224,8 +224,9 @@ def build_tool_schemas(caps: dict[str, Callable]) -> list[dict]:
         "logs_labels": "列日志 label（不传 label 返回全部 label 名，传了返回取值），用来发现 app / pod / namespace。",
         "logs_envs": "已配置的日志环境 + 每个环境能否列 label（连通性自检）。",
         "udc_contract_search": "离线查 UDC 接口契约、证据和回读规则，支持 operation ID、路径或常见中文动作。",
-        "udc_write": "执行已登记的 UDC 写契约。默认 DENIED；需 confirm=True 且 cdp_port 或 host+cookie。"
-                      "写成功只回 LIVE_ATTEMPTED，必须按契约 verification_rules 回读才算通过。",
+        "udc_write": ("执行已登记的 UDC 写契约。默认 DENIED；需 confirm=True 且 cdp_port 或 host+cookie。"
+                      "写成功只回 LIVE_ATTEMPTED，必须按契约 verification_rules 回读才算通过。"
+                      "cdp 通道返回 TIMEOUT_UNKNOWN 表示请求可能已发出并落库（回包丢了），先回读再决定是否重发，别直接重试。"),
         "deploy_plan": "生成 4 步部署方案 data（readonly_plan=True，只读出方案；写由宿主执行）。"
                        "steps op 链：entity.create→entity.attribute.create→page.create→deploy.normal。"
                        "子契约语义源 core/tools/udc/*.md。",
