@@ -90,3 +90,10 @@
 - 未收尾：枚举 `batch_delete` 的 `absent` 规格（`ids` 数组需引擎支持列表值匹配，延后）；`dto_body` 构造器与 LIVE 写面不一致（KNOWN-ISSUES #2，另开）。
 - 收尾定论（2026-12-16）：DTO `xzhAuditDto_1216143703` 经 DB 只读确认行已删（ROWS 0）→ 无残留，`udc.custom_object.delete` 的 `content=0` 是假阴性（content 双向不可信，该域无查询面，判据只能 DB 直读），契约已补 `verification_rules`；test2 数据迁移应用当前 枚举 7 / 事件 0 / 实体 16 零残留。
 - 本轮新增能力：`components/platform_operations/token_auth.py`（登录换三件套 cookie，host 走 config，凭据走环境变量，真机 ok=True）；`udc_write` 信封解包/`builder_output`；`run_readback` POST 列表与 `kind:"object"`；`TIMEOUT_UNKNOWN`；域名守卫与脱敏；契约 169 / 写 62 / 回读规格 10。
+
+## 追加：新增实体属性写链（2026-12-16，05f4540 / ad1b8d4）
+
+- 断点与修法：`deploy_plan` 的 attribute step body 原为数组（端点收单对象，数组 → BOOT_3002）且 entityId 是占位符 → 改为单属性给单对象、多属性给逐条模板 + unknowns 提示；新增 `entity_attribute_body`，绑定 `udc.entity.attribute.create.body_builder`；`capability_index("entity")` 可见该工具与「组装 → udc_write」说明。
+- 真机闭环（临时实体，建→建属性→回读 VERIFIED→删属性→删实体，实体数回到 16）：`entity_attribute_body` → `udc_write('udc.entity.attribute.create')` 自动回读 VERIFIED。
+- 实测约束：不传 `column_name` 时平台按驼峰转下划线（`xzhProbeAttrB` → `xzh_probe_attr_b`）、`orderNo` 自动分配；手工 `ALTER TABLE` 与属性列名须显式 `column_name` 对齐；实体名不能含 `_`+数字（UDC_ENTITY_0026）。
+- 物理列正规路径 = RELEASE 构建落列（attribute-create.md §6）；手工 ALTER 仅应急。

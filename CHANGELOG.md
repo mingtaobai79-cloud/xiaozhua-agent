@@ -14,6 +14,7 @@ readback      10/62 写契约有机器可读规格：枚举 create / 事件 crea
 contracts     169 / 写 62：补 index/event/event_data/refer_config×2/filter_plan/entity_rule 与 event/refer 删除契约
 body_builder  24 个 *_body 工具 22 个已绑定；builder_output: raw|envelope；mapping 指向缺失 op 加载期 fail-loud
 token_auth    登录换三件套 cookie 的可复用模块（host 走 config，凭据走环境变量，不入仓）
+entity_attr   新增实体属性写链：entity_attribute_body + deploy_plan 单属性单对象 + capability_index 可发现（真机闭环）
 hygiene       域名守卫（前缀豁免）+ 活脚本脱敏 + KNOWN-ISSUES / DESENSITIZE-DEBT 记账
 ```
 
