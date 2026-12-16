@@ -1,0 +1,111 @@
+"""登录换会话（token_auth）：body 形状、Set-Cookie 三件套解析、fail-closed、凭据不回显。"""
+import email.message
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).parents[2]
+sys.path.insert(0, str(ROOT))
+
+from components.platform_operations import token_auth as ta  # noqa: E402
+
+
+def _headers(triples):
+    m = email.message.Message()
+    for name, value in triples:
+        m.add_header(name, value)
+    return m
+
+
+def _fake(status=200, code="BOOT_0000", cookies=("SY_ACCESS_TOKEN", "TK_EXP", "SY_UID")):
+    def transport(url, payload, timeout):
+        hdrs = _headers([("Set-Cookie", f"{c}=v_{c}; Path=/; HttpOnly") for c in cookies])
+        return status, hdrs, f'{{"code":"{code}","status":0,"data":{{"content":"x"}}}}'
+    return transport
+
+
+def test_token_path_and_body_shape():
+    assert ta.TOKEN_PATH == "/service/ctp-user/auth/token"
+    body = ta.build_token_body("user1", "pw1")
+    assert body["loginName"] == "user1" and body["password"] == "pw1"
+    assert body["clientType"] == "WEB"
+    assert set(body["loginDevice"]) == {"deviceName", "deviceNumber", "deviceOsVersion", "deviceType"}
+    assert set(body) == {"loginName", "password", "clientType", "loginDevice",
+                         "captchaId", "locale", "guestUri"}
+
+
+def test_acquire_session_picks_three_cookies_and_never_echoes_password():
+    calls = {}
+
+    def transport(url, payload, timeout):
+        calls["url"], calls["payload"] = url, payload
+        return _fake()(url, payload, timeout)
+
+    got = ta.acquire_session("https://host.example.net/", "user1", "s3cret-pw", transport=transport)
+    assert got["ok"] is True and got["missing"] == []
+    assert set(got["cookies"]) == {"SY_ACCESS_TOKEN", "TK_EXP", "SY_UID"}
+    assert got["cookies"]["SY_UID"] == "v_SY_UID"
+    assert calls["url"] == "https://host.example.net/service/ctp-user/auth/token"
+    assert "s3cret-pw" not in repr(got)
+    assert "s3cret-pw" not in json_dumps(got)
+
+
+def json_dumps(x):
+    import json
+    return json.dumps(x, ensure_ascii=False, default=str)
+
+
+def test_missing_cookie_is_not_ok():
+    got = ta.acquire_session("https://host.example.net", "u", "p",
+                             transport=_fake(cookies=("SY_UID",)))
+    assert got["ok"] is False
+    assert got["missing"] == ["SY_ACCESS_TOKEN", "TK_EXP"]
+    assert "cookie" in got["reason"]
+
+
+def test_non_boot_code_is_not_ok():
+    got = ta.acquire_session("https://host.example.net", "u", "p",
+                             transport=_fake(code="BOOT_1001"))
+    assert got["ok"] is False and "BOOT_1001" in got["reason"]
+
+
+def test_host_requires_http_scheme():
+    with pytest.raises(ValueError):
+        ta.acquire_session("host.example.net", "u", "p", transport=_fake())
+
+
+def test_empty_credentials_rejected():
+    with pytest.raises(ValueError):
+        ta.acquire_session("https://h.example.net", "", "p", transport=_fake())
+
+
+def test_cookie_header_preserves_canonical_order():
+    got = ta.acquire_session("https://h.example.net", "u", "p", transport=_fake())
+    hdr = ta.cookie_header(got["cookies"])
+    assert hdr.startswith("SY_ACCESS_TOKEN=v_SY_ACCESS_TOKEN; TK_EXP=") and "SY_UID=v_SY_UID" in hdr
+
+
+def test_credentials_from_env_requires_both(monkeypatch):
+    monkeypatch.delenv(ta.ENV_LOGIN_NAME, raising=False)
+    monkeypatch.delenv(ta.ENV_LOGIN_PASSWORD, raising=False)
+    with pytest.raises(ValueError):
+        ta.credentials_from_env()
+    monkeypatch.setenv(ta.ENV_LOGIN_NAME, "u")
+    monkeypatch.setenv(ta.ENV_LOGIN_PASSWORD, "p")
+    assert ta.credentials_from_env() == ("u", "p")
+
+
+def test_host_for_reads_config_and_rejects_placeholders(monkeypatch):
+    from core import config_env
+    monkeypatch.setattr(config_env, "env", lambda name: {"gateway_base": "https://gateway.example.org/"})
+    assert ta.host_for("any-env") == "https://gateway.example.org"
+    monkeypatch.setattr(config_env, "env", lambda name: {"gateway_base": "https://lowcode-test2.example.com"})
+    with pytest.raises(ValueError):
+        ta.host_for("test2")
+    monkeypatch.setattr(config_env, "env", lambda name: {"gateway_base": "<按环境填>"})
+    with pytest.raises(ValueError):
+        ta.host_for("test2")
+    monkeypatch.setattr(config_env, "env", lambda name: {})
+    with pytest.raises(ValueError):
+        ta.host_for("missing")

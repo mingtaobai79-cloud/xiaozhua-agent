@@ -1,0 +1,36 @@
+# 登录换会话：`POST /service/ctp-user/auth/token`
+
+> 状态：**可复用能力**（2026-12-16 落地）。用户口径：该接口各环境通用，**只有 host / 域名不同**。
+> 实现：`components/platform_operations/token_auth.py`；测试：`tests/platform_operations/test_token_auth.py`。
+
+## 契约
+
+| 项 | 值 |
+|---|---|
+| method / path | `POST {host}/service/ctp-user/auth/token`（免鉴权） |
+| host 来源 | `config/environments.yaml` 的 `environments[<env>].gateway_base`（本机覆盖写 `config/environments.local.yaml`，不入 git） |
+| 请求体 | `{"loginName","password","clientType":"WEB","loginDevice":{"deviceName","deviceNumber","deviceOsVersion","deviceType"},"captchaId","locale","guestUri"}` |
+| 成功判据 | HTTP 200 且 `code == "BOOT_0000"`，**并且**响应头 `Set-Cookie` 拿到三件套 `SY_ACCESS_TOKEN` / `TK_EXP` / `SY_UID` |
+| 结果用途 | `cookie_header()` 拼成 `Cookie:` 值，供 `udc_write(host=…, cookie=…)` 的 host+cookie 通道 |
+
+证据：`core/facts/gateway/route-contract.md:35`（登录端点 POST 免鉴权）；2026-12-16 test2 实测 HTTP 200 / `BOOT_0000`，
+三件套在响应头 `Set-Cookie`（只从 body 取会漏）。
+
+## 用法
+
+```python
+from components.platform_operations import token_auth as ta
+
+host = ta.host_for("test2")                       # 读 config，占位符/未配置直接 ValueError
+name, pwd = ta.credentials_from_env()             # XIAOZHUA_LOGIN_NAME / XIAOZHUA_LOGIN_PASSWORD
+s = ta.acquire_session(host, name, pwd)           # {"ok", "cookies": {三件套}, "missing", "http", "code"}
+if s["ok"]:
+    cookie = ta.cookie_header(s["cookies"])       # 传给 udc_write(host=host, cookie=cookie, confirm=True)
+```
+
+## 红线
+
+- **账号密码不入仓**：`config/environments*.yaml`、代码、测试、文档都只留占位符或环境变量名
+  （`XIAOZHUA_LOGIN_NAME` / `XIAOZHUA_LOGIN_PASSWORD`）；`acquire_session` 返回值只含 cookies/状态，绝不回声 password。
+- **拿不全三件套不算成功**：`ok=False` 并列出 `missing`，不冒充登录成功。
+- 该接口是免鉴权登录入口，只在需要续期会话时调用；不要在日志/证据里落 cookie 明文。
