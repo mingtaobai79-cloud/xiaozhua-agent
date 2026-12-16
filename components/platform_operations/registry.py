@@ -7,6 +7,28 @@ from .models import OperationRequest, OperationStatus, UdcOperationContract
 from ._config_loader import source_jar_ref
 
 
+def _apply_mapping(contracts: dict, mapping: dict, *, field: str) -> None:
+    """把 ``{op_id: 值}`` 打到契约上（field=body_builder|readback）。
+
+    指向不存在契约的条目一律 raise —— 以前是 ``if op_id in contracts`` 静默跳过，
+    写错的 op id 什么也不会发生，看起来配了其实没绑上。
+    """
+    missing = []
+    for op_id, value in mapping.items():
+        if op_id not in contracts:
+            missing.append(op_id)
+            continue
+        if field == "readback":
+            contracts[op_id] = replace(contracts[op_id], readback=value)
+        elif field == "body_builder":
+            contracts[op_id] = replace(contracts[op_id], body_builder=value)
+        else:
+            raise ValueError(f"未支持的映射字段：{field!r}")
+    if missing:
+        raise ValueError(f"{field} 映射指向不存在的契约（静默失效已禁止）："
+                         + ", ".join(sorted(missing)))
+
+
 class UdcOperationRegistry:
     def __init__(self, contracts):
         self._contracts = dict(contracts)
@@ -1111,19 +1133,121 @@ class UdcOperationRegistry:
             [{"source": "components/construction/p5_builder.py", "evidence_level": "LIVE"}],
             verification_rules=("按触发返回的 deployId 轮询终态",),
         )
+        # ---- 2026-12-16：补齐 7 个 body 构造器指向但契约缺失的写面 ----
+        # 证据：docs/audit/mcp-tools-live-batch2.md §1（2026-11-11 真机 create→删 闭环）、
+        #       CHANGELOG.md:557-561（同一批）、core/facts/udc/entity/refer-event-index-tabs.md §1-3、
+        #       components/construction/metadata_artifacts.py 各 builder docstring。
+        contracts["udc.index.create"] = UdcOperationContract(
+            "udc.index.create", "POST", "graphql?udcIndexPost",
+            "udcIndexPostInputBody：index_body 产物 {caption,entityId,fieldIds(逗号分隔字符串)}",
+            "GraphQL data.<op>.data.content = 索引 id", OperationStatus.OBSERVED, True,
+            [{"source": "docs/audit/mcp-tools-live-batch2.md:15", "evidence_level": "LIVE"},
+             {"source": "components/construction/metadata_artifacts.py:45", "evidence_level": "LIVE"},
+             {"source": "core/facts/udc/entity/refer-event-index-tabs.md:26", "evidence_level": "LIVE"}],
+            verification_rules=("LIVE 2026-11-11：index_body → udcIndexPost 建成 id=144990080312625299，"
+                                "udcIndexDeleteBatchPost content=1 删掉（mcp-tools-live-batch2.md §1）",
+                                "回读面候选 udcIndexEntityListPost body=实体 id(Long 标量，非对象)；"
+                                "该批真机表里回读列是「—」，未取证 → 不登记 readback 规格",
+                                "fieldIds 传数组报 BOOT_3002（to type String），必须逗号字符串"),
+        )
+        contracts["udc.event.create"] = UdcOperationContract(
+            "udc.event.create", "POST", "graphql?udcEventPost",
+            "udcEventPostInputBody：event_body 产物 {appId,caption,name,sourceId,source,actionType,"
+            "numberFiredOnce,messageType,enabled,eventData,eventDataType}",
+            "GraphQL data.<op>.data.content = 事件 id", OperationStatus.OBSERVED, True,
+            [{"source": "docs/audit/mcp-tools-live-batch2.md:16", "evidence_level": "LIVE"},
+             {"source": "components/construction/metadata_artifacts.py:208", "evidence_level": "LIVE"},
+             {"source": "core/facts/udc/entity/refer-event-index-tabs.md:9", "evidence_level": "LIVE"}],
+            verification_rules=("LIVE 2026-11-11：event_body → udcEventPost 建成 id=-5445124548271606368，"
+                                "udcEventDeletePost content=1 删掉（mcp-tools-live-batch2.md §1）",
+                                "★事件绑的是 DTO 不是实体：eventData 必须指向 udc_data_transfer_object.id；"
+                                "没有 DTO 时 BOOT_0000 但列表 0 条（core/facts/udc/entity/event-dto-binding.md）",
+                                "★「建成功」不足以判定可用，必须过列表/详情接口（同上）",
+                                "数字码形态（本 builder）与字符串枚举形态（refer-event-index-tabs.md §1，"
+                                "actionType=CREATE）是同一 op 的两种被接受写法；以本 builder 的 LIVE 闭环为准"),
+        )
+        contracts["udc.event.data.create"] = UdcOperationContract(
+            "udc.event.data.create", "POST", "graphql?udcEventCreateWithDataPost",
+            "udcEventCreateWithDataPostInputBody：event_data_body 产物 {appId,caption,name,source,sourceId,"
+            "eventDataType,description,eventDataList[],messageType}",
+            "GraphQL data.<op>.data.content = 事件 id", OperationStatus.OBSERVED, True,
+            [{"source": "docs/audit/mcp-tools-live-batch2.md:17", "evidence_level": "LIVE"},
+             {"source": "components/construction/metadata_artifacts.py:219", "evidence_level": "LIVE"}],
+            verification_rules=("LIVE 2026-11-11：event_data_body → udcEventCreateWithDataPost 建成 "
+                                "id=815500718291899191，udcEventDeletePost content=1 删掉（mcp-tools-live-batch2.md §1）",
+                                "★不是 udcEventPost：这条 op 带 eventDataList（消息源=微流程）",
+                                "eventDataList 必须是数组（传单对象报反序列化失败，CHANGELOG.md 修复 #4）"),
+        )
+        contracts["udc.refer.config.create"] = UdcOperationContract(
+            "udc.refer.config.create", "POST", "graphql?udcReferConfigCreateConfigInfoPost",
+            "udcReferConfigCreateConfigInfoPostInputBody：refer_config_body 产物（id 为 null 的那一支）"
+            "{appId,entityId,caption,type,id,referConfigDetail[]}",
+            "GraphQL data.<op>.data.content = 参照配置 groupId", OperationStatus.OBSERVED, True,
+            [{"source": "docs/audit/mcp-tools-live-batch2.md:18", "evidence_level": "LIVE"},
+             {"source": "components/udc/graphql_write_ops.py:106-109", "evidence_level": "STATIC_CATALOG"},
+             {"source": "components/construction/metadata_artifacts.py:264", "evidence_level": "STATIC_CATALOG"}],
+            verification_rules=("LIVE 2026-11-11：refer_config_body → udcReferConfigCreateConfigInfoPost 建成 "
+                                "groupId=5388640036410513956，udcReferConfigDeleteByGroupIdPost content=1 删掉、"
+                                "再删 content=0（mcp-tools-live-batch2.md §1）",
+                                "回读面候选 GET /service/udc/refer-config/{id}（refer-event-index-tabs.md §3）；"
+                                "分组列表 udcReferConfigGroupListPost 返回全应用数据，不能当精确回读",
+                                "type ∈ List|TreeList|LeftTreeRightList（builder 已 fail-closed 校验）"),
+        )
+        contracts["udc.refer.config.update"] = UdcOperationContract(
+            "udc.refer.config.update", "POST", "graphql?udcReferConfigUpdateConfigInfoPost",
+            "udcReferConfigUpdateConfigInfoPostInputBody：refer_config_body 产物（id 非 null 的那一支）",
+            "GraphQL data.<op>.data.content（未取证）", OperationStatus.UNVERIFIED, True,
+            [{"source": "components/udc/graphql_write_ops.py:106-109", "evidence_level": "STATIC_CATALOG"},
+             {"source": "components/udc/planner.py:180", "evidence_level": "STATIC_CATALOG"},
+             {"source": "docs/audit/udc-semantics/FUNCTION-MAP.md:214", "evidence_level": "STATIC_CATALOG"}],
+            verification_rules=("UNVERIFIED：op 名来自前端 bundle 导出表与函数映射，"
+                                "仓库内没有这条 op 的 LIVE 请求/响应样本",
+                                "planner 按 refer_config 的 id 是否为空在 Create/Update 间选一条（planner.py:180）"),
+        )
+        contracts["udc.filter.plan.create"] = UdcOperationContract(
+            "udc.filter.plan.create", "POST", "/service/udc/udc-runtime/filter-plan/create-new",
+            "filter_plan_body 产物 {appName,drivenEntity,caption,sourceId,pageId,pageUrl,pageUrlType,planType,"
+            "isDefault,appId,sourceType,orderNo,content(JSON 字符串)}",
+            "响应回读 planType 枚举名（0→FILTER / 2→LIST）", OperationStatus.UNVERIFIED, True,
+            [{"source": "components/construction/metadata_artifacts.py:336", "evidence_level": "LIVE"},
+             {"source": "skills/02-udc/xiaozhua-udc-design-time-build/SKILL.md:262",
+              "evidence_level": "LIVE"}],
+            verification_rules=("UNVERIFIED：builder docstring 记 LIVE 探针坐实（数字码 planType、双 udc 前缀），"
+                                "但工具状态仍是 UNVERIFIED，本批不绑 body_builder，只做离线构造校验",
+                                "写面收数字码 planType（0=FILTER 隐藏 / 2=LIST 可见），响应回读枚举名，"
+                                "DB 存数字码；设计器前端另走 GraphQL udcUdcRuntimeFilterPlanPost（字符串）——两条通道并存",
+                                "sourceId 必须 <page_id>_udcDataGridView_<grid_suffix>，拼错同样不可见"),
+        )
+        contracts["udc.entity.rule.publish"] = UdcOperationContract(
+            "udc.entity.rule.publish", "POST", "udc/microflow/create",
+            "MicroFlowDto（type=ENTITY_RULE, groupType=1|2|3, state=20, dataSchema=JSON 字符串）；"
+            "★前置必调 /service/udc/microflow/checkSchema（同 body）",
+            "check: {check, errors, errorMessage[]}；create: content = 规则 id",
+            OperationStatus.OBSERVED, True,
+            [{"source": "core/facts/udc/entity/rule-domain.md:5-14", "evidence_level": "LIVE"},
+             {"source": "xiaozhua_host_bootstrap.py:49-80", "evidence_level": "LIVE"}],
+            verification_rules=("两步：先 POST /service/udc/microflow/checkSchema，判据 content.check==true 且 "
+                                "errors==0（BOOT_0000 也可能 check=False）→ 才 POST /service/udc/microflow/create",
+                                "校验不过不 create（平台本身不拦，会留一条空条件规则）",
+                                "state 默认 20（RELEASE）；写 10 的在 udcMicroflowSearchEntityRulePost 查不到",
+                                "★本契约只登记，不绑 body_builder：entity_rule_body 是单步构造器，"
+                                "绑定会把两步流程压成一步（由 entity_rule_publish 工具走流程）"),
+        )
         # ---- 写后回读规格（只登记有真实回读证据的；其余留给 SKIPPED）----
-        for op_id, spec in {
+        # 指向不存在契约的条目一律加载期报错（静默失效已禁止）。
+        _apply_mapping(contracts, {
             "udc.entity.create": {"path": "/service/udc/entity/{id}", "id_from": "content", "expect": "exists"},
             "udc.entity.attribute.create": {"path": "/service/udc/entity/attribute/{id}", "id_from": "content", "expect": "exists"},
             "udc.entity.delete": {"path": "/service/udc/entity/{id}", "id_from": "request:id", "expect": "absent"},
-            "udc.entity.graphql.delete": {"path": "/service/udc/entity/{id}", "id_from": "request:id", "expect": "absent"},
             "udc.entity.attribute.delete": {"path": "/service/udc/entity/attribute/{id}", "id_from": "request:id", "expect": "absent"},
             "udc.entity.attribute.graphql.delete": {"path": "/service/udc/entity/attribute/{id}", "id_from": "request:id", "expect": "absent"},
-        }.items():
-            if op_id in contracts:
-                contracts[op_id] = replace(contracts[op_id], readback=spec)
+        }, field="readback")
         # ---- 组装入口：契约 → 产出 body 的 MCP 工具（测试会核对这些名字真实存在）----
-        for op_id, builder in {
+        # 已清掉 5 条陈旧别名（目标 op 不存在，对应工具已由 setting.* 的规范 op 绑定）：
+        #   udc.attribute_set.create / udc.scalability.option.create /
+        #   udc.scalability.field.create / udc.qrcode.create / udc.excel.template.create
+        # 指向不存在契约的条目在加载期直接 raise（不再 if op_id in contracts 静默跳过）。
+        _apply_mapping(contracts, {
             "udc.index.create": "index_body",
             "udc.enum.create": "enum_body",
             "udc.enum.item.create": "enum_item_body",
@@ -1133,37 +1257,24 @@ class UdcOperationRegistry:
             "udc.option_set.category.create": "option_set_category_body",
             "udc.option_set.create": "option_set_body",
             "udc.option_set.item.create": "option_set_item_body",
-            "udc.attribute_set.create": "attribute_set_body",
-            "udc.scalability.option.create": "scalability_option_body",
-            "udc.scalability.field.create": "scalability_field_body",
-            "udc.qrcode.create": "qrcode_body",
             "udc.serial.create": "serial_scheme_body",
             "udc.parameter.create": "parameter_body",
-            "udc.excel.template.create": "excel_template_body",
-            "udc.app.dependency.add": "app_dependency_body",
-            # udc.deploy.normal 不绑 app_deploy_body：那条契约是 REST
-            # udc/runtime/deploy-normal，body 必须包成 {"deployDto": {...}}；
-            # app_deploy_body 产出的是 GraphQL 信封（params0.deployDto），对应
-            # udc.deploy.deploy_normal。绑在这条上是错的（证据：registry.py
-            # deploy_normal_evidence 的 @MultiRequestBody 说明 + build_deploy_normal）。
-            "udc.entity.rule.publish": "entity_rule_body",
             "udc.microflow.create": "microflow_create_body",
-            "udc.refer.config.create": "refer_config_body",
             "udc.event.data.create": "event_data_body",
-            "udc.filter.plan.create": "filter_plan_body",
-            "udc.deploy.deploy_normal": "app_deploy_body",
+            "udc.refer.config.create": "refer_config_body",
+            "udc.refer.config.update": "refer_config_body",
             "setting.attribute_set.create": "attribute_set_body",
+            "setting.attribute_set.field.create": "attribute_set_field_body",
             "setting.excel.template.create": "excel_template_body",
             "setting.qrcode.rule.create": "qrcode_body",
             "setting.scalability.create": "scalability_field_body",
             "setting.scalability.group.create": "scalability_option_body",
-        }.items():
-            if op_id in contracts:
-                contracts[op_id] = replace(contracts[op_id], body_builder=builder)
+            "udc.dependency.create_batch": "app_dependency_body",
+            "udc.deploy.deploy_normal": "app_deploy_body",
+        }, field="body_builder")
         # 输出形状：返回 {"operation","body"} 信封的构造器（其余默认 raw）。
-        for op_id in ("udc.deploy.deploy_normal",):
-            if op_id in contracts:
-                contracts[op_id] = replace(contracts[op_id], builder_output="envelope")
+        for op_id in ("udc.deploy.deploy_normal", "udc.dependency.create_batch"):
+            contracts[op_id] = replace(contracts[op_id], builder_output="envelope")
         return cls(contracts)
 
     def get(self, operation_id):

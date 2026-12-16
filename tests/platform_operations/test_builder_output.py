@@ -35,6 +35,7 @@ SAMPLES = {
     "event_body": ((1, "事件", "smokeEvent", 3), {}),
     "event_data_body": ((1, "事件", "smokeEvent", 3, []), {}),
     "excel_template_body": (("1", "guid", "tpl", "模板", "com.example.demo.domain.entity.Dto", []), {}),
+    "index_body": (("索引", 5, [1, 2]), {}),
     "microflow_create_body": (("mf1", "微流程", "1", {"nodes": []}), {}),
     "option_set_body": (("1", "guid", "setDemo", "选项集", "0"), {}),
     "option_set_category_body": (("1", "guid", "cat", "分类"), {}),
