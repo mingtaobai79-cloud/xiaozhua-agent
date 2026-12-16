@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 0.2.15 — 2026-12-16
+
+写闭环第二批：回读 15→17/64，嵌套读面、前置校验、超时语义分清。
+
+```
+run_readback  list_path 任意深度（categories[].enums）；$request.<field> 可解列表，命中任一；空列表 SKIPPED
+pre_check     udc.entity.rule.publish 主写前先 checkSchema；未过 → CHECK_FAILED 不主写；超时 → CHECK_UNKNOWN（两通道一致，主写未发）
+readback      17/64：+ enum.item.create、enum.batch_delete(absent)、option_set.create(list_path)、
+              option_set.item.create、option_set.batch_delete(absent)、attribute_set.delete(absent)、
+              parameter.delete(absent，body 形状 UNVERIFIED 待证实测)
+contracts     171 / 写 64：新增 setting.attribute_set.delete、udc.parameter.delete
+```
+
 ## 0.2.14 — 2026-12-16
 
 写闭环：组装入口能自证形状，写出去的能自己回读证明；三域真机闭环通过。
