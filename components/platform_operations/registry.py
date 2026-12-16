@@ -464,12 +464,11 @@ class UdcOperationRegistry:
             "udcCtpParameterDefinitonDeletePostInputBody", "SingleResponse<Long>",
             OperationStatus.OBSERVED, True,
             [dict(param_base, operation="udcCtpParameterDefinitonDeletePost")],
-            ("id",),
+            ("appId", "id"),
             ("删除参数（op 名 Definiton 少一个 i，照抄）",
-             "★ body 形状 **UNVERIFIED**：只知 op 存在（operation-matrix.md:53 空 body 回 BOOT_0000，"
-             "成功码不可信）；facts parameter/create.md:86 记「参数删除接口 UNVERIFIED」",
-             "探法（一次为限）：先试 {appId, id}（update 必填族去掉 caption），成了把实测形状回填本契约；"
-             "不成停手记 BLOCKED，别再造变体",
+             "★ body 形状已实测（样本 §17，2026-12-16）：{appId: <app id>, id: <参数 id>} → BOOT_0000 / content=1",
+             "删除是**逻辑删**：DB ctp_parameter_definition 该行在、is_delete=1；"
+             "自动判据只看 API 回读（搜索 0 条），DB is_delete=1 是人工/DB 侧佐证（run_readback 不查库）",
              "写操作：须显式 WriteScope"),
             )
         # 流水号：写面 body 未定稿（sections 字段名待抓包），状态标 UNKNOWN 而非 LIVE
@@ -673,7 +672,8 @@ class UdcOperationRegistry:
             [dict(aset_base, operation="POST /service/udc/attributeSet/delete")],
             ("id",),
             ("删除字段集；存在性已探：空 body 回 UDC_ENTITY_0022 字段集不存在（operation-matrix.md:69）",
-             "★ @MultiRequestBody Long id → body 键 id（与 select-attribute-list 的 attributeSetId 同一约定）",
+             "★ @MultiRequestBody Long id → 真实 body 键是 id（与 select-attribute-list 的 attributeSetId 同一约定）；"
+             "样本 §18 真机已验：{id} → BOOT_0000 / content=1，回读 absent，DB 物理删 0 行",
              "写操作：须显式 WriteScope"),
             )
 
@@ -1419,6 +1419,47 @@ class UdcOperationRegistry:
                 "body": {"appId": "$app_id"},
                 "match": {"field": "id", "from": "request", "value": "$request.id"},
                 "expect": "absent",
+            },
+            # 真机样本 §17（2026-12-16）：参数读面 udcCtpParameterDefinitonSearch，params {appId}，
+            # 平铺列表 data.content；item 有 id/name/caption/appId/appName/dataType...（name 是编码）。
+            "udc.parameter.create": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcCtpParameterDefinitonSearch",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcCtpParameterDefinitonSearchInputBody) "
+                              "{ data0: udcCtpParameterDefinitonSearch(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"params": {"appId": "$app_id"}}},
+                },
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "name", "from": "request", "value": "$request.name"},
+                ],
+                "expect": "exists",
+            },
+            # 真机样本 §18（2026-12-16）：字段集读面 search-list {appId}（REST，data.content 数组，
+            # item 有 id/name/caption/appId...）；match id + name。
+            "setting.attribute_set.create": {
+                "method": "POST",
+                "path": "/service/udc/attributeSet/search-list",
+                "body": {"appId": "$app_id"},
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "name", "from": "request", "value": "$request.name"},
+                ],
+                "expect": "exists",
+            },
+            # 真机样本 §18（2026-12-16）：字段读面 select-attribute-list，**REST 平铺 body**
+            # {"attributeSetId": ...}（不是 {"params": ...}）；字段 body 的 entityId=sourceId=字段集 id。
+            "setting.attribute_set.field.create": {
+                "method": "POST",
+                "path": "/service/udc/attributeSet/select-attribute-list",
+                "body": {"attributeSetId": "$request.entityId"},
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "name", "from": "request", "value": "$request.name"},
+                ],
+                "expect": "exists",
             },
             # 真机样本 §7.1（2026-12-16）：事件回读只有 udcEventGet 有效（单对象，不是列表）；
             # udcEventListPost 行为不稳定（同一 body 有时 BOOT_0000 []、有时 BOOT_3000），不能用。

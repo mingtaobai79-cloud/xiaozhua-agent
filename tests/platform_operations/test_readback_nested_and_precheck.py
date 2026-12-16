@@ -410,9 +410,12 @@ def test_registry_parameter_and_attribute_set_delete_contracts():
     assert pd.write is True and pd.path == "graphql?udcCtpParameterDefinitonDeletePost"
     assert pd.readback["expect"] == "absent"
     assert pd.readback["match"] == {"field": "id", "from": "request", "value": "$request.id"}
-    assert "UNVERIFIED" in " ".join(pd.verification_rules), "body 形状没证据，必须在规则里写明"
-
+    rules = " ".join(pd.verification_rules)
+    assert "{appId:" in rules and "id: <参数 id>" in rules and "is_delete=1" in rules, "实测 body 形状与逻辑删判据要写在规则里"
+    assert "run_readback 不查库" in rules
     ad = reg["setting.attribute_set.delete"]
+    ad_rules = " ".join(ad.verification_rules)
+    assert "body 键是 id" in ad_rules and "样本 §18 真机已验" in ad_rules
     assert ad.write is True and ad.path == "/udc/attributeSet/delete"
     assert ad.readback["path"] == "/service/udc/attributeSet/search-list"
     assert ad.readback["body"] == {"appId": "$app_id"}
@@ -440,3 +443,67 @@ def test_parameter_delete_readback_query_and_params():
     body = spec["body"]
     assert "udcCtpParameterDefinitonSearchInputBody" in body["query"]
     assert body["variables"]["params0"] == {"params": {"appId": "$app_id"}}
+
+
+# ---------------------------------------------------------------- §17/§18 三条 create 规格
+def test_registry_parameter_create_spec():
+    reg = UdcOperationRegistry.default().all()
+    spec = reg["udc.parameter.create"].readback
+    assert spec["path"].endswith("udcCtpParameterDefinitonSearch")
+    assert spec["body"]["variables"]["params0"] == {"params": {"appId": "$app_id"}}
+    assert "udcCtpParameterDefinitonSearchInputBody" in spec["body"]["query"]
+    assert [(c["field"], c["value"]) for c in spec["match"]] == [("id", "$content"), ("name", "$request.name")]
+    # 样本 §17 形状回放：命中 → VERIFIED；name 不符 → MISMATCH
+    items = [{"id": "-5377190456680443475", "name": "zxjParamProbe", "caption": "参数",
+              "appId": APP, "dataType": "STRING", "delete": False}]
+    got = run_readback(reg["udc.parameter.create"], response_body=_gql("-5377190456680443475"),
+                       request_body={"query": "m", "variables": {"params0": {"name": "zxjParamProbe"}}},
+                       fetch=None, post=lambda p, b: _gql(items), application_id=APP)
+    assert got["status"] == "VERIFIED" and got["list_len"] == 1
+    got2 = run_readback(reg["udc.parameter.create"], response_body=_gql("-5377190456680443475"),
+                        request_body={"query": "m", "variables": {"params0": {"name": "other"}}},
+                        fetch=None, post=lambda p, b: _gql(items), application_id=APP)
+    assert got2["status"] == "MISMATCH"
+
+
+def test_registry_attribute_set_create_spec_against_search_list_shape():
+    reg = UdcOperationRegistry.default().all()
+    spec = reg["setting.attribute_set.create"].readback
+    assert spec["path"] == "/service/udc/attributeSet/search-list"
+    assert spec["body"] == {"appId": "$app_id"}
+    rest = lambda content: {"code": "BOOT_0000", "status": 0, "message": "SUCCESS",
+                            "data": {"content": content}}
+    items = [{"id": "3682942194991053231", "name": "xzhAuditAset221758", "caption": "审计字段集",
+              "appId": APP, "sourceType": "UDC"}]
+    got = run_readback(reg["setting.attribute_set.create"], response_body=rest("3682942194991053231"),
+                       request_body={"appId": APP, "name": "xzhAuditAset221758", "caption": "审计字段集",
+                                     "sourceType": "UDC"},
+                       fetch=None, post=lambda p, b: rest(items), application_id=APP)
+    assert got["status"] == "VERIFIED" and got["list_len"] == 1
+    got2 = run_readback(reg["setting.attribute_set.create"], response_body=rest("3682942194991053231"),
+                        request_body={"appId": APP, "name": "别的"}, fetch=None,
+                        post=lambda p, b: rest(items), application_id=APP)
+    assert got2["status"] == "MISMATCH"
+
+
+def test_registry_attribute_set_field_create_spec_uses_flat_rest_body():
+    reg = UdcOperationRegistry.default().all()
+    spec = reg["setting.attribute_set.field.create"].readback
+    assert spec["path"] == "/service/udc/attributeSet/select-attribute-list"
+    assert spec["body"] == {"attributeSetId": "$request.entityId"}, "REST 平铺 body，不是 params 包裹"
+    rest = lambda content: {"code": "BOOT_0000", "status": 0, "message": "SUCCESS",
+                            "data": {"content": content}}
+    fld = [{"id": "-5411150340177562243", "name": "xzhAuditField", "caption": "审计字段",
+            "dataType": "STRING", "notNull": False, "appId": APP}]
+    req = {"query": "mutation", "variables": {"params0": {
+        "entityId": "3682942194991053231", "sourceId": "3682942194991053231",
+        "name": "xzhAuditField", "caption": "审计字段", "dataType": "STRING"}}}
+    seen = {}
+    def _post(path, body):
+        seen.update(body)
+        return rest(fld)
+    got = run_readback(reg["setting.attribute_set.field.create"],
+                       response_body=_gql("-5411150340177562243"), request_body=req,
+                       fetch=None, post=_post, application_id=APP)
+    assert got["status"] == "VERIFIED" and got["list_len"] == 1
+    assert seen == {"attributeSetId": "3682942194991053231"}, "占位符 $request.entityId 要从 params0 解出"

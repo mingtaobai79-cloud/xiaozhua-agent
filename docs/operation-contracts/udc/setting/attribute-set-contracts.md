@@ -16,7 +16,7 @@
 |---|---|---|---|---|
 | `setting.attribute_set.create` | POST | `/udc/attributeSet` | 是 | **LIVE PASS**（壳） |
 | `setting.attribute_set.update` | POST | `/udc/attributeSet/update` | 是 | LIVE（壳）/ 字段 BLOCKED |
-| `setting.attribute_set.delete` | POST | `/udc/attributeSet/delete` | 是 | UNVERIFIED |
+| `setting.attribute_set.delete` | POST | `/udc/attributeSet/delete` | 是 | **LIVE PASS**（样本 §18：body `{id}` → `content=1`，`search-list` 回读 absent） |
 | `setting.attribute_set.batch_delete` | POST | `/udc/attributeSet/batch-delete` | 是 | UNVERIFIED |
 | `setting.attribute_set.get` | GET | `/udc/attributeSet/{id}` | 否 | UNVERIFIED |
 | `setting.attribute_set.search_list` | POST | `/udc/attributeSet/search-list` | 否 | LIVE（2026-12-16 只读复验：body `{appId}` 即可，返回 `data.content` 数组，item 含 `id/name/caption/appId`） |
@@ -25,7 +25,7 @@
 | `setting.attribute_set.select_attributes` | POST | `/udc/attributeSet/select-attribute-list` | 否 | **LIVE PASS** |
 | `setting.attribute_group.get` | GET | `/udc/attribute-group/{entityId}` | 否 | **LIVE PASS** |
 | `setting.attribute_group.operate_batch` | POST | `/udc/attribute-group/operate-batch` | 是 | UNVERIFIED（要求字段已存在） |
-| **`setting.attribute_set.field.create`** | POST | `graphql?udcEntityAttributePost` | 是 | **LIVE PASS** |
+| **`setting.attribute_set.field.create`** | POST | `graphql?udcEntityAttributePost` | 是 | **LIVE PASS**（2026-12-16 建→`select-attribute-list` 自动回读 VERIFIED→删字段） |
 
 ## ★ 字段写入是 GraphQL，不是 REST
 
