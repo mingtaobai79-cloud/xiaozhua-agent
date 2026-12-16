@@ -280,18 +280,50 @@ class _TimeoutOnCheckPF:
         _TimeoutOnCheckPF.closed += 1
 
 
-def test_precheck_timeout_returns_timeout_unknown_not_raise(monkeypatch, rule_dto):
-    """pre_check 与主写同一个超时分支：checkSchema 超时也返回 TIMEOUT_UNKNOWN，不抛给调用方。"""
+def test_precheck_timeout_returns_check_unknown_not_raise(monkeypatch, rule_dto):
+    """pre_check 超时 ≠ 主写超时：返回 CHECK_UNKNOWN（主写未发送、可安全重试），不抛给调用方。"""
     import components.transport.page_fetch as pf_mod
     _TimeoutOnCheckPF.calls = 0
     _TimeoutOnCheckPF.closed = 0
     monkeypatch.setattr(pf_mod, "PageFetch", _TimeoutOnCheckPF)
     caps = bootstrap(allow_network=False, credential_file=None)
     got = caps["udc_write"]("udc.entity.rule.publish", "900", rule_dto, cdp_port=9999, confirm=True)
-    assert got["status"] == "TIMEOUT_UNKNOWN", got
-    assert got["operation"] == "udc.entity.rule.publish"
-    assert "回读" in got["note"] and "重发" in got["note"]
+    assert got["status"] == "CHECK_UNKNOWN", got
+    assert got["stage"] == "pre_check" and got["operation"] == "udc.entity.rule.publish"
+    assert "主写未发送" in got["note"] and "安全重试" in got["note"]
+    assert "可能已" not in got["note"] and "落库" not in got["note"], "不应把前置校验超时说成可能已落库"
     assert _TimeoutOnCheckPF.calls == 1 and _TimeoutOnCheckPF.closed == 1
+
+
+class _ExecTimeoutOnCheck:
+    """host+cookie 通道：read_post（取前置校验响应）超时。"""
+    last = None
+
+    def __init__(self, *a, **k):
+        _ExecTimeoutOnCheck.last = self
+        self.executed = []
+
+    def read_post(self, path, body):
+        raise TimeoutError("read_post timed out at checkSchema")
+
+    def read(self, path):
+        raise AssertionError("check 超时后不应继续")
+
+    def execute(self, *a, **k):
+        self.executed.append(a)
+        raise AssertionError("前置校验超时后不许发主写")
+
+
+def test_precheck_timeout_on_executor_channel_is_check_unknown_too(monkeypatch, rule_dto):
+    import components.platform_operations.write_executor as we_mod
+    monkeypatch.setattr(we_mod, "WriteExecutor", _ExecTimeoutOnCheck)
+    caps = bootstrap(allow_network=False, credential_file=None)
+    got = caps["udc_write"]("udc.entity.rule.publish", "900", rule_dto,
+                            host="http://example.invalid", cookie="SY_ACCESS_TOKEN=x", confirm=True)
+    assert got["status"] == "CHECK_UNKNOWN", got
+    assert got["stage"] == "pre_check"
+    assert "主写未发送" in got["note"] and "安全重试" in got["note"]
+    assert _ExecTimeoutOnCheck.last.executed == [], "主写一次都没发"
 
 
 def test_list_path_supports_three_levels():
@@ -315,3 +347,57 @@ def test_list_path_supports_three_levels():
     assert got["status"] == "VERIFIED" and got["list_len"] == 1
     got2 = _run(dict(spec, expect="absent"), content="item-Z", items=content)
     assert got2["status"] == "VERIFIED" and got2["present"] is False
+
+
+# ---------------------------------------------------------------- 选项集项 / 删选项集 absent（§14）
+def test_registry_option_set_item_spec_fields():
+    reg = UdcOperationRegistry.default().all()
+    spec = reg["udc.option_set.item.create"].readback
+    assert spec["path"].endswith("udcUdcEnumItemListPost")
+    assert spec["body"]["variables"]["params0"]["params"] == {"appId": "$app_id",
+                                                               "enumId": "$request.enumId"}
+    assert [c["field"] for c in spec["match"]] == ["id", "caption"]
+    assert "list_path" not in spec, "选项项是平铺列表，不该走树路径"
+
+
+def test_registry_option_set_item_spec_runs_on_sample_shape():
+    reg = UdcOperationRegistry.default().all()
+    items = [{"id": "-8948249288196492824", "name": "ONE", "caption": "审计选项-182558",
+              "code": 7, "orderNo": 1, "enable": True, "enumId": "4253934793664121715"}]
+    got = run_readback(reg["udc.option_set.item.create"],
+                       response_body=_gql("-8948249288196492824"),
+                       request_body={"query": "m", "variables": {"params0": {
+                           "enumId": "4253934793664121715", "caption": "审计选项-182558",
+                           "name": "ONE", "code": 7}}},
+                       fetch=None, post=lambda p, b: _gql(items), application_id=APP)
+    assert got["status"] == "VERIFIED" and got["list_len"] == 1
+    # caption 不同（只剩 code/name 相同）→ 不能算命中
+    got2 = run_readback(reg["udc.option_set.item.create"],
+                        response_body=_gql("-8948249288196492824"),
+                        request_body={"query": "m", "variables": {"params0": {
+                            "enumId": "4253934793664121715", "caption": "别的"}}},
+                        fetch=None, post=lambda p, b: _gql(items), application_id=APP)
+    assert got2["status"] == "MISMATCH"
+
+
+def test_registry_option_set_batch_delete_absent_spec():
+    reg = UdcOperationRegistry.default().all()
+    spec = reg["udc.option_set.batch_delete"].readback
+    assert spec["expect"] == "absent" and spec["list_path"] == "categories[].enums"
+    assert spec["match"] == {"field": "id", "from": "response", "value": "$request.ids"}
+    got = run_readback(reg["udc.option_set.batch_delete"],
+                       response_body=_gql(1), request_body={"variables": {"params0": {"ids": ["425"]}}},
+                       fetch=None, post=lambda p, b: _gql(_tree([])), application_id=APP)
+    assert got["status"] == "VERIFIED" and got["present"] is False
+    got2 = run_readback(reg["udc.option_set.batch_delete"],
+                        response_body=_gql(0), request_body={"variables": {"params0": {"ids": ["425"]}}},
+                        fetch=None,
+                        post=lambda p, b: _gql(_tree([("425", "还在")])), application_id=APP)
+    assert got2["status"] == "MISMATCH"
+
+
+def test_udc_write_docstring_lists_check_statuses():
+    caps = bootstrap(allow_network=False, credential_file=None)
+    doc = caps["udc_write"].__doc__ or ""
+    for word in ("CHECK_FAILED", "CHECK_UNKNOWN", "TIMEOUT_UNKNOWN"):
+        assert word in doc, f"udc_write docstring 缺状态说明：{word}"

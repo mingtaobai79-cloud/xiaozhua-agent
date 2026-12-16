@@ -1338,6 +1338,40 @@ class UdcOperationRegistry:
                 ],
                 "expect": "exists",
             },
+            # 真机样本 §14（2026-12-16）：选项项在树读面 udcEnumItemDtoList 恒为 null（不能当读面）；
+            # 有效读面是平铺列表 udcUdcEnumItemListPost（params.enumId 过滤生效）。
+            # match 用 id + caption（caption 是 str；code 是 int / name 是编码，不用）。
+            "udc.option_set.item.create": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcUdcEnumItemListPost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcUdcEnumItemListPostInputBody) "
+                              "{ data0: udcUdcEnumItemListPost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"params": {"appId": "$app_id",
+                                                         "enumId": "$request.enumId"}}},
+                },
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "caption", "from": "request", "value": "$request.caption"},
+                ],
+                "expect": "exists",
+            },
+            # 删选项集后 absent：同树读面 categories[].enums（§12/§14 实测删后 enums 命中 0）。
+            # ★选项项没有独立删除契约，项只能随删选项集一起消失，所以没有可挂的「删项」规格。
+            "udc.option_set.batch_delete": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcUdcEnumCategorySelectCategoryAndEnumPost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcUdcEnumCategorySelectCategoryAndEnumPostInputBody) "
+                              "{ data0: udcUdcEnumCategorySelectCategoryAndEnumPost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"appId": "$app_id"}},
+                },
+                "list_path": "categories[].enums",
+                "match": {"field": "id", "from": "response", "value": "$request.ids"},
+                "expect": "absent",
+            },
             # 真机样本 §7.1（2026-12-16）：事件回读只有 udcEventGet 有效（单对象，不是列表）；
             # udcEventListPost 行为不稳定（同一 body 有时 BOOT_0000 []、有时 BOOT_3000），不能用。
             # content 为 null = 已删（expect absent 判据）。双条件：id + name（写请求 params0.name）。

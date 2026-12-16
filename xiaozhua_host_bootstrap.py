@@ -301,6 +301,14 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
         默认拒绝一切写；只有 confirm=True + 传输二选一才发请求。
         ``verify=True``（默认）时写成功后按 id 回读：VERIFIED / MISMATCH / SKIPPED。
         回读只判"这条记录进去了/删掉了"，字段对不对仍按 verification_rules 看。
+
+        返回 status 一览：
+          LIVE_ATTEMPTED  写请求已成功发出并收到业务成功信封（≠ 业务生效，看 verification）
+          FAILED          写请求发出但业务码失败（或回读网络错）
+          DENIED / BLOCKED 未登记 / 非写契约 / 未 confirm / 没给传输
+          CHECK_FAILED    两步契约的前置校验（pre_check）判据不中 → 主写未发送
+          CHECK_UNKNOWN   前置校验超时/网络错误 → 主写未发送，可安全重试
+          TIMEOUT_UNKNOWN 主写（cdp 通道）超时 → 请求可能已落库，先回读再决定是否重发
         """
         from components.platform_operations.registry import UdcOperationRegistry
 
@@ -341,7 +349,20 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
                 return None
             from components.platform_operations.verify import write_content
             pre_path = udc_write_path(str(pre.get("path") or ""))
-            resp = post_fn(pre_path, payload)
+            try:
+                resp = post_fn(pre_path, payload)
+            except Exception as exc:
+                # 只读前置校验超时/网络错 ≠ 主写超时：主写**一条都没发**，可安全重试。
+                # 所以不复用 TIMEOUT_UNKNOWN（那是「可能已落库，先回读再决定」的语义）。
+                if type(exc).__name__.split(".")[-1] in (
+                        "WebSocketTimeoutException", "TimeoutError", "URLError",
+                        "ConnectionError", "OSError", "ReadTimeout"):
+                    return {"status": "CHECK_UNKNOWN", "operation": operation,
+                            "stage": "pre_check", "path": pre_path,
+                            "exception": type(exc).__name__,
+                            "note": ("只读前置校验（checkSchema）超时/网络错误：主写未发送，"
+                                     "可安全重试；不需要先回读")}
+                raise
             content = write_content(resp)
             req = dict(pre.get("require") or {})
             ok_pre = isinstance(content, dict) and all(content.get(k) == v for k, v in req.items())

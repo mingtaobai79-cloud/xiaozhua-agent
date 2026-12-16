@@ -234,7 +234,8 @@ def build_tool_schemas(caps: dict[str, Callable]) -> list[dict]:
                                   "组装后调 xiaozhua_udc_write(operation='udc.entity.attribute.create') 发送并自动回读。"),
         "udc_write": ("执行已登记的 UDC 写契约。默认 DENIED；需 confirm=True 且 cdp_port 或 host+cookie。"
                       "写成功只回 LIVE_ATTEMPTED，必须按契约 verification_rules 回读才算通过。"
-                      "cdp 通道返回 TIMEOUT_UNKNOWN 表示请求可能已发出并落库（回包丢了），先回读再决定是否重发，别直接重试。"),
+                      "cdp 通道返回 TIMEOUT_UNKNOWN 表示请求可能已发出并落库（回包丢了），先回读再决定是否重发，别直接重试。"
+                      "两步契约：CHECK_FAILED=前置校验判据不中（主写未发）；CHECK_UNKNOWN=前置校验超时/网络错（主写未发，可安全重试）。"),
         "deploy_plan": "生成 4 步部署方案 data（readonly_plan=True，只读出方案；写由宿主执行）。"
                        "steps op 链：entity.create→entity.attribute.create→page.create→deploy.normal。"
                        "子契约语义源 core/tools/udc/*.md。",
