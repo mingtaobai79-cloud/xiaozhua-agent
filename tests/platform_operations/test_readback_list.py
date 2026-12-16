@@ -144,3 +144,90 @@ def test_missing_path_on_get_spec_is_skipped():
                        response_body=_write_body("1"), request_body={},
                        fetch=lambda p: _write_body({"id": "1"}))
     assert got["status"] == "SKIPPED" and "path" in got["reason"]
+
+
+DUAL_SPEC = {
+    "method": "POST",
+    "path": "/service/udc/graphql?udcEnumSearchNoPagePost",
+    "body": {"query": "q", "variables": {"params0": {"params": {"appId": "$app_id"}}}},
+    "match": [
+        {"field": "id", "from": "response", "value": "$content"},
+        {"field": "code", "from": "request", "value": "$request.code"},
+    ],
+    "expect": "exists",
+}
+
+
+def _write_req(code="xzhAuditEnum_1"):
+    return {"query": "m", "variables": {"params0": {"code": code, "name": "{}"}}}
+
+
+def test_dual_condition_both_hit_is_verified():
+    got = run_readback(_contract(DUAL_SPEC), response_body=_write_body("-63"),
+                       request_body=_write_req(), fetch=None,
+                       post=lambda p, b: _list_body([{"id": "-63", "code": "xzhAuditEnum_1"}]),
+                       application_id="900")
+    assert got["status"] == "VERIFIED"
+    assert got["match"] == [{"field": "id", "value": "-63"},
+                            {"field": "code", "value": "xzhAuditEnum_1"}]
+
+
+def test_dual_condition_id_hit_but_code_differs_is_mismatch():
+    """同一 id 但 code 不是写入请求里那个 → 不算命中（防 id 回显但覆盖了别的记录）。"""
+    got = run_readback(_contract(DUAL_SPEC), response_body=_write_body("-63"),
+                       request_body=_write_req("xzhAuditEnum_1"), fetch=None,
+                       post=lambda p, b: _list_body([{"id": "-63", "code": "OTHER"}]),
+                       application_id="900")
+    assert got["status"] == "MISMATCH" and got["present"] is False
+
+
+def test_dual_condition_code_on_different_item_does_not_count():
+    """id 在一条、code 在另一条 → 没有同一条同时命中 → MISMATCH。"""
+    items = [{"id": "-63", "code": "OTHER"}, {"id": "999", "code": "xzhAuditEnum_1"}]
+    got = run_readback(_contract(DUAL_SPEC), response_body=_write_body("-63"),
+                       request_body=_write_req(), fetch=None,
+                       post=lambda p, b: _list_body(items), application_id="900")
+    assert got["status"] == "MISMATCH"
+
+
+def test_request_placeholder_reads_variables_params0_wrapper():
+    seen = {}
+
+    def post(p, b):
+        seen["body"] = b
+        return _list_body([{"id": "-63", "code": "xzhAuditEnum_1"}])
+
+    got = run_readback(_contract(DUAL_SPEC), response_body=_write_body("-63"),
+                       request_body=_write_req(), fetch=None, post=post,
+                       application_id="900")
+    assert got["status"] == "VERIFIED"
+    assert seen["body"]["variables"]["params0"]["params"] == {"appId": "900"}
+
+
+def test_match_list_with_missing_subfield_is_skipped():
+    spec = dict(DUAL_SPEC, match=[{"field": "id", "from": "response"}])
+    got = _run(spec=spec, items=[{"id": "77"}])
+    assert got["status"] == "SKIPPED" and "match[0].value" in got["reason"]
+
+
+def test_registry_enum_create_readback_is_verified_against_sample_shape():
+    """登记在 udc.enum.create 上的规格：GraphQL per-app 面 + id/code 双条件 + params 包裹。"""
+    from components.platform_operations.registry import UdcOperationRegistry
+    c = UdcOperationRegistry.default().get("udc.enum.create")
+    spec = c.readback
+    assert spec["method"] == "POST"
+    assert spec["path"] == "/service/udc/graphql?udcEnumSearchNoPagePost"
+    assert spec["body"]["variables"]["params0"]["params"] == {"appId": "$app_id"}
+    conds = spec["match"]
+    assert [x["field"] for x in conds] == ["id", "code"]
+    seen = {}
+
+    def post(p, b):
+        seen["b"] = b
+        return {"traceId": "t", "data": {"data0": {"code": "BOOT_0000", "status": 0,
+                                                    "data": {"content": [{"id": "-63", "code": "C1"}]}}}}
+
+    got = run_readback(c, response_body=_write_body("-63"), request_body=_write_req("C1"),
+                       fetch=None, post=post, application_id="900")
+    assert got["status"] == "VERIFIED" and got["list_len"] == 1
+    assert seen["b"]["variables"]["params0"]["params"]["appId"] == "900"

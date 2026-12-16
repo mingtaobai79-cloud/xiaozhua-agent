@@ -42,16 +42,31 @@ def write_content(response_body: Any) -> Any:
     return None
 
 
+def _dig(obj: Any, dotted: str) -> Any:
+    cur = obj
+    for part in dotted.split("."):
+        if not isinstance(cur, dict) or part not in cur:
+            return _MISSING
+        cur = cur[part]
+    return cur
+
+
 def _request_field(request_body: Any, field: str) -> Any:
+    """写请求里的字段：顶层 / variables.params0 / variables.body / 点号路径。"""
     if not isinstance(request_body, dict):
         return _MISSING
-    if field in request_body:
-        return request_body[field]
+    hit = _dig(request_body, field)
+    if hit is not _MISSING:
+        return hit
     variables = request_body.get("variables")
     if isinstance(variables, dict):
-        inner = variables.get("body")
-        if isinstance(inner, dict) and field in inner:
-            return inner[field]
+        hit = _dig(variables, field)
+        if hit is not _MISSING:
+            return hit
+        for wrapper in ("params0", "body"):
+            inner = variables.get(wrapper)
+            if isinstance(inner, dict) and field in inner:
+                return inner[field]
     return _MISSING
 
 
@@ -59,16 +74,8 @@ def _target_id(id_from: str, response_body: Any, request_body: Any) -> Any:
     if id_from == "content":
         return write_content(response_body)
     field = id_from.split(":", 1)[-1]
-    if not isinstance(request_body, dict):
-        return None
-    if field in request_body:
-        return request_body[field]
-    variables = request_body.get("variables")
-    if isinstance(variables, dict):
-        inner = variables.get("body")
-        if isinstance(inner, dict):
-            return inner.get(field)
-    return None
+    got = _request_field(request_body, field)
+    return None if got is _MISSING else got
 
 
 def _resolve(tpl: Any, ctx: dict[str, Any]) -> Any:
@@ -122,27 +129,51 @@ def _as_list(response: Any) -> list | None:
     return None
 
 
+def _norm_match(match: Any):
+    """match → (条件列表, 错误原因)。
+
+    支持两种写法：单个 dict（旧写法）或非空 list[dict]（多条件与，须命中**同一条**记录）。
+    """
+    if isinstance(match, dict):
+        conds = [match]
+    elif isinstance(match, list) and match and all(isinstance(m, dict) for m in match):
+        conds = list(match)
+    else:
+        return None, "match 必须是 dict 或非空 list[dict]"
+    missing = []
+    for i, c in enumerate(conds):
+        pre = "match." if isinstance(match, dict) else f"match[{i}]."
+        missing += [pre + k for k in ("field", "from", "value") if k not in c]
+        if "from" in c and c.get("from") not in ("request", "response"):
+            return None, (f"{pre}from 非法：{c.get('from')!r}"
+                          "（只认 request|response）")
+    if missing:
+        return None, "回读规格缺必填字段：" + ", ".join(missing)
+    return conds, None
+
+
 def _post_readback(spec: dict[str, Any], *, response_body: Any, request_body: Any,
                    post: Callable[[str, Any], Any] | None, application_id: Any) -> dict[str, Any]:
     missing = [k for k in ("path", "body", "match") if k not in spec]
-    match = spec.get("match")
-    if isinstance(match, dict):
-        missing += [f"match.{k}" for k in ("field", "from", "value") if k not in match]
-    elif "match" in spec:
-        missing.append("match(非 dict)")
     if missing:
         return {"status": "SKIPPED", "reason": f"回读规格缺必填字段：{', '.join(missing)}"}
-    if match.get("from") not in ("request", "response"):
-        return {"status": "SKIPPED",
-                "reason": f"回读规格 match.from 非法：{match.get('from')!r}（只认 request|response）"}
+    conds, err = _norm_match(spec.get("match"))
+    if err:
+        return {"status": "SKIPPED", "reason": err}
+    conds = conds or []
     if post is None:
         return {"status": "SKIPPED", "reason": "当前传输通道不支持 POST 列表回读"}
 
     ctx = {"app_id": application_id, "content": write_content(response_body),
            "request": request_body}
     resolved_body = _resolve(spec["body"], ctx)
-    value = _resolve(match["value"], ctx)
-    if resolved_body is _MISSING or value is _MISSING:
+    resolved = []
+    for c in conds:
+        v = _resolve(c["value"], ctx)
+        if v is _MISSING:
+            break
+        resolved.append((c["field"], str(v)))
+    if resolved_body is _MISSING or len(resolved) != len(conds):
         return {"status": "SKIPPED",
                 "reason": "回读规格的占位符无法从入参/写响应解析（$app_id / $content / $request.<field>）"}
     try:
@@ -153,14 +184,18 @@ def _post_readback(spec: dict[str, Any], *, response_body: Any, request_body: An
     if items is None:
         return {"status": "FAILED", "reason": "回读响应里找不到列表（data.content 不是数组）",
                 "path": spec["path"]}
-    field = match["field"]
-    hit = any(isinstance(it, dict) and str(it.get(field)) == str(value) for it in items)
+    hit = any(isinstance(it, dict) and all(str(it.get(f)) == v for f, v in resolved)
+              for it in items)
     expect = spec.get("expect", "exists")
     ok = hit if expect == "exists" else not hit
+    if isinstance(spec.get("match"), dict):
+        match_out = {"field": resolved[0][0], "value": resolved[0][1]}   # 旧形状不变
+    else:
+        match_out = [{"field": f, "value": v} for f, v in resolved]
     return {
         "status": "VERIFIED" if ok else "MISMATCH",
         "expect": expect, "path": spec["path"], "method": "POST",
-        "match": {"field": field, "value": str(value)}, "present": hit,
+        "match": match_out, "present": hit,
         "list_len": len(items),
     }
 

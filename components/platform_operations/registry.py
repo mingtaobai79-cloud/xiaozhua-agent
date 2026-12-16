@@ -1236,6 +1236,26 @@ class UdcOperationRegistry:
         # ---- 写后回读规格（只登记有真实回读证据的；其余留给 SKIPPED）----
         # 指向不存在契约的条目一律加载期报错（静默失效已禁止）。
         _apply_mapping(contracts, {
+            # 真机样本：customer-evidence:udc-readback-samples-20261216.md §1-§5（2026-12-16）
+            # 写响应 content 路径 data.data0.data.content；per-app 回读面只有 GraphQL 这条
+            # （REST /udc/udc-enum/list 忽视 appId，不能当 per-app 回读面）。
+            # 双条件：id（写响应 content）+ code（写请求里的枚举 code，绝不看 name——
+            # name 是 i18n JSON 串）。
+            "udc.enum.create": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcEnumSearchNoPagePost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcEnumSearchNoPagePostInputBody) "
+                              "{ data0: udcEnumSearchNoPagePost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"params": {"appId": "$app_id"}}},
+                },
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "code", "from": "request", "value": "$request.code"},
+                ],
+                "expect": "exists",
+            },
             "udc.entity.create": {"path": "/service/udc/entity/{id}", "id_from": "content", "expect": "exists"},
             "udc.entity.attribute.create": {"path": "/service/udc/entity/attribute/{id}", "id_from": "content", "expect": "exists"},
             "udc.entity.delete": {"path": "/service/udc/entity/{id}", "id_from": "request:id", "expect": "absent"},
