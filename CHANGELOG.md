@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 0.2.14 — 2026-12-16
+
+写闭环：组装入口能自证形状，写出去的能自己回读证明；三域真机闭环通过。
+
+### 做了什么
+
+```
+udc_write     信封解包 {operation, body}（不一致/body 非 dict → DENIED）；TIMEOUT_UNKNOWN 超时不等于没写
+              路径归一 udc_write_path（udc/... → /service/udc/...，修 /udc/udc/ 404）
+run_readback  POST 列表规格（method/body/match 多条件）；kind:"object" 单对象面；cdp 回读上限 2MB
+readback      10/62 写契约有机器可读规格：枚举 create / 事件 create+delete（udcEventGet）/ 参照配置 create+delete
+contracts     169 / 写 62：补 index/event/event_data/refer_config×2/filter_plan/entity_rule 与 event/refer 删除契约
+body_builder  24 个 *_body 工具 22 个已绑定；builder_output: raw|envelope；mapping 指向缺失 op 加载期 fail-loud
+token_auth    登录换三件套 cookie 的可复用模块（host 走 config，凭据走环境变量，不入仓）
+hygiene       域名守卫（前缀豁免）+ 活脚本脱敏 + KNOWN-ISSUES / DESENSITIZE-DEBT 记账
+```
+
+### 校验
+
+- 全量 `pytest tests`：230 failed / 2814 passed / 407 skipped（对 0.2.13 基线 234/2724：失败少 4、通过多 90，无本轮新增失败）。
+- 真机（test2，数据迁移应用）：枚举/事件/参照配置 建→回读 VERIFIED→删→回读 absent；cdp 9222 通道闭环成立；清理后零残留。
+
 ## 0.2.13 — 2026-12-12
 
 UDC 接口从「只出 body」变成「可查 + 可执行 + 必须回读」。
