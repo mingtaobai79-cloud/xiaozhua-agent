@@ -280,6 +280,8 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
         ★ entityId 必须是实体 create 返回的 data.content（真实 id，可为负）；占位符 <entity_id> 直接拒绝。
         ★ dataType 必填（缺 → BOOT_1001）；值域见 components.udc.entity_constraints.ENTITY_DATA_TYPES。
         ★ 物理列正规路径是 RELEASE 构建；要手工 ALTER TABLE 时显式传 column_name，并让 ALTER 用同一列名。
+        ★ 不传 column_name 时平台按 name 驼峰转下划线小写生成（实测 xzhProbeAttrB → xzh_probe_attr_b）；
+          orderNo 不传时平台自动分配（实测 134）。
         """
         from components.platform_operations.deployment import build_entity_attribute_body
         return build_entity_attribute_body(

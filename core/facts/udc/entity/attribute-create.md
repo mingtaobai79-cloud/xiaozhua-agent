@@ -139,6 +139,18 @@ body    = {                          # ⚠️ 单对象，非数组
 - `xiaozhua_capability_index("entity")` 的 `tools` 现已含 `xiaozhua_entity_attribute_body`，`note` 写明
   「`entity_attribute_body` 组装 → `udc_write(operation='udc.entity.attribute.create')`」。
 
+### 10.3 真机实测两条（2026-12-16，临时探针实体上跑通，已清理）
+
+- **默认列名规则**：`entity_attribute_body` 不传 `column_name` 时，平台按 `name` 驼峰转下划线小写生成
+  `columnName`（`xzhProbeAttrB` → `xzh_probe_attr_b`；回读 detail 里 `columnName` 可见）；`orderNo`
+  不传时平台自动分配（同次实测 134）。→ 手工 `ALTER TABLE` 用 `business_id` 这种下划线列名时，
+  **必须在属性 body 里显式传 `column_name` 且与 ALTER 的列名一致**；不传就以回读到的 `columnName` 为准。
+- **实体名约束**：`entity_name` 带 `_`+数字（如 `xzhProbeEnt_155812`）被平台拒
+  `UDC_ENTITY_0026 The code is illegal…`，纯字母数字名通过。`deploy_plan` 的 entity.create step note 已注明。
+- 该次真机闭环（新建临时实体 → 建属性（带/不带 `column_name`）→ 自动回读 VERIFIED →
+  逐条 `udc.entity.attribute.delete` 回读 absent → 删实体 → 实体数回到 16）样本：
+  `customer-evidence:udc-readback-samples-20261216.md §10`。
+
 ---
 
 ## 溯源索引

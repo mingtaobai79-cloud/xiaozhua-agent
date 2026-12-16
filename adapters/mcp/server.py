@@ -230,6 +230,7 @@ def build_tool_schemas(caps: dict[str, Callable]) -> list[dict]:
                                   "★ 端点收单个 AttributeDto，数组 → BOOT_3002；多属性逐条调用本工具+逐条 udc_write。"
                                   "★ entityId 传实体 create 返回的 data.content（真实 id）；占位符 <entity_id> 拒绝。"
                                   "★ dataType 必填；物理列正规路径是 RELEASE 构建，手工 ALTER 时 column_name 要与列名一致。"
+                                  "★ 不传 column_name 时平台按 name 驼峰转下划线小写生成（xzhProbeAttrB → xzh_probe_attr_b），orderNo 自动分配。"
                                   "组装后调 xiaozhua_udc_write(operation='udc.entity.attribute.create') 发送并自动回读。"),
         "udc_write": ("执行已登记的 UDC 写契约。默认 DENIED；需 confirm=True 且 cdp_port 或 host+cookie。"
                       "写成功只回 LIVE_ATTEMPTED，必须按契约 verification_rules 回读才算通过。"

@@ -349,7 +349,8 @@ def build_deployment_plan(application_id: str, entity_name: str, caption: str,
                       "multiplicity": "ONE2MANY", "category": "ENTITY",
                       "parentEntityId": "0", "superior": "0", "validate": True},
                 verify="GET /service/udc/entity/{id} → publishState/tableName",
-                note="bill 单据族完整形态（features 照已建 bill 实体）；entityNature/stereotype 缺会报 UDC_ENTITY_0010/BOOT_1001"),
+                note="bill 单据族完整形态（features 照已建 bill 实体）；entityNature/stereotype 缺会报 UDC_ENTITY_0010/BOOT_1001；"
+                     "★entity_name 不能带 _+数字（如 xzhProbe_155812 报 UDC_ENTITY_0026 The code is illegal），用纯字母数字"),
             DeploymentStep(
                 op="udc.entity.attribute.create", method="POST", path="/service/udc/entity/attribute",
                 body=attr_step_body,
