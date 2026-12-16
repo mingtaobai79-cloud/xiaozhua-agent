@@ -1,10 +1,12 @@
 """活代码里不许出现真实环境域名（脱敏守卫）。
 
-扫描 tests/ 与 tools/ 下的文本文件；以下豁免（都登记在 docs/audit/DESENSITIZE-DEBT.md）：
-  - tools/cdp/snapshot/**：历史快照，改它等于伪造历史
-  - 任意 artifacts/ 目录：原始审计证据，不进分发树
+扫描 tests/ 与 tools/ 下的文本文件；豁免**按仓库相对前缀**，不按目录段名
+（都登记在 docs/audit/DESENSITIZE-DEBT.md）：
+  - tools/cdp/snapshot/ ：历史快照，改它等于伪造历史
+  - docs/audit/artifacts/ ：原始审计证据，不进分发树
   - tests/test_deidentification.py：脱敏守卫自身的模式串
   - 本文件：token 由两段拼接，源码里不出现完整 token
+新出现的 `tools/<任意>/snapshot/` 或 `tests/.../artifacts/` **不豁免**（有测试兜底）。
 """
 from pathlib import Path
 
