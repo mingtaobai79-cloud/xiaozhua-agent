@@ -129,6 +129,30 @@ def _as_list(response: Any) -> list | None:
     return None
 
 
+def _object_content(response: Any) -> tuple[bool, dict | None]:
+    """单对象回读面：返回 (响应里有没有 content 字段, content 若是 dict 则为它)。"""
+    if not isinstance(response, dict):
+        return False, None
+    data = response.get("data")
+    if isinstance(data, dict):
+        if "content" in data:
+            c = data["content"]
+            return True, (c if isinstance(c, dict) else None)
+        for value in data.values():
+            if isinstance(value, dict) and isinstance(value.get("data"), dict):
+                inner = value["data"]
+                if "content" in inner:
+                    c = inner["content"]
+                    return True, (c if isinstance(c, dict) else None)
+    return False, None
+
+
+def _match_out(spec: dict[str, Any], resolved: list) -> Any:
+    if isinstance(spec.get("match"), dict):
+        return {"field": resolved[0][0], "value": resolved[0][1]}   # 旧形状不变
+    return [{"field": f, "value": v} for f, v in resolved]
+
+
 def _norm_match(match: Any):
     """match → (条件列表, 错误原因)。
 
@@ -180,18 +204,31 @@ def _post_readback(spec: dict[str, Any], *, response_body: Any, request_body: An
         body = post(spec["path"], resolved_body)
     except Exception as exc:  # 网络/权限问题：如实报，不当成通过
         return {"status": "FAILED", "reason": f"回读请求失败：{exc}", "path": spec["path"]}
+    kind = spec.get("kind", "list")
+    if kind not in ("list", "object"):
+        return {"status": "SKIPPED", "reason": f"回读规格 kind={kind!r} 不在支持范围（list|object）"}
+    match_out = _match_out(spec, resolved)
+    expect = spec.get("expect", "exists")
+    if kind == "object":
+        found, obj = _object_content(body)
+        if not found:
+            return {"status": "FAILED", "reason": "回读响应里找不到 content 字段",
+                    "path": spec["path"]}
+        present = bool(obj)
+        hit = present and all(str(obj.get(f)) == v for f, v in resolved)
+        ok = hit if expect == "exists" else (not present)
+        return {
+            "status": "VERIFIED" if ok else "MISMATCH",
+            "expect": expect, "path": spec["path"], "method": "POST", "kind": "object",
+            "match": match_out, "present": present, "hit": hit,
+        }
     items = _as_list(body)
     if items is None:
         return {"status": "FAILED", "reason": "回读响应里找不到列表（data.content 不是数组）",
                 "path": spec["path"]}
     hit = any(isinstance(it, dict) and all(str(it.get(f)) == v for f, v in resolved)
               for it in items)
-    expect = spec.get("expect", "exists")
     ok = hit if expect == "exists" else not hit
-    if isinstance(spec.get("match"), dict):
-        match_out = {"field": resolved[0][0], "value": resolved[0][1]}   # 旧形状不变
-    else:
-        match_out = [{"field": f, "value": v} for f, v in resolved]
     return {
         "status": "VERIFIED" if ok else "MISMATCH",
         "expect": expect, "path": spec["path"], "method": "POST",

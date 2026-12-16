@@ -231,3 +231,137 @@ def test_registry_enum_create_readback_is_verified_against_sample_shape():
                        fetch=None, post=post, application_id="900")
     assert got["status"] == "VERIFIED" and got["list_len"] == 1
     assert seen["b"]["variables"]["params0"]["params"]["appId"] == "900"
+
+
+def _gql_obj(content):
+    return {"traceId": "t", "data": {"data0": {"code": "BOOT_0000", "status": 0,
+                                               "data": {"content": content}}}}
+
+
+EVENT_SPEC = {
+    "method": "POST",
+    "path": "/service/udc/graphql?udcEventGet",
+    "body": {"query": "q", "variables": {"params0": {"appId": "$app_id", "id": "$content"}}},
+    "kind": "object",
+    "match": [
+        {"field": "id", "from": "response", "value": "$content"},
+        {"field": "name", "from": "request", "value": "$request.name"},
+    ],
+    "expect": "exists",
+}
+
+
+def _event_req(name="xzhAuditEvent_1"):
+    return {"query": "m", "variables": {"params0": {"appId": "900", "name": name}}}
+
+
+def test_object_kind_hit_is_verified():
+    seen = {}
+
+    def post(p, b):
+        seen["b"] = b
+        return _gql_obj({"id": "-4147742498941120163", "name": "xzhAuditEvent_1",
+                         "source": "MICRO_FLOW", "publishState": "UNPUBLISH"})
+
+    got = run_readback(_contract(EVENT_SPEC), response_body=_write_body("-4147742498941120163"),
+                       request_body=_event_req(), fetch=None, post=post, application_id="900")
+    assert got["status"] == "VERIFIED" and got["kind"] == "object" and got["hit"] is True
+    assert seen["b"]["variables"]["params0"] == {"appId": "900", "id": "-4147742498941120163"}
+
+
+def test_object_kind_name_mismatch_is_mismatch():
+    got = run_readback(_contract(EVENT_SPEC), response_body=_write_body("-4147742498941120163"),
+                       request_body=_event_req("xzhAuditEvent_1"), fetch=None,
+                       post=lambda p, b: _gql_obj({"id": "-4147742498941120163", "name": "OTHER"}),
+                       application_id="900")
+    assert got["status"] == "MISMATCH" and got["hit"] is False
+
+
+DELETED_EVENT = {"appId": "900", "id": "-4147742498941120163"}
+EVENT_DELETE_RB = {
+    "method": "POST",
+    "path": "/service/udc/graphql?udcEventGet",
+    "body": {"query": "q", "variables": {"params0": {"appId": "$app_id", "id": "$request.id"}}},
+    "kind": "object",
+    "match": {"field": "id", "from": "request", "value": "$request.id"},
+    "expect": "absent",
+}
+
+
+def test_object_kind_null_content_after_delete_is_absent_verified():
+    """删后回读：请求是 delete body（id 在请求里），响应 content=null -> absent VERIFIED。"""
+    seen = {}
+
+    def post(p, b):
+        seen["b"] = b
+        return _gql_obj(None)
+
+    got = run_readback(_contract(EVENT_DELETE_RB), response_body={"code": "BOOT_0000", "status": 0,
+                                                                  "data": {"content": 1}},
+                       request_body=DELETED_EVENT, fetch=None, post=post,
+                       application_id="900")
+    assert got["status"] == "VERIFIED" and got["present"] is False
+    assert seen["b"]["variables"]["params0"]["id"] == "-4147742498941120163"
+
+
+def test_object_kind_still_present_after_delete_is_mismatch():
+    got = run_readback(_contract(EVENT_DELETE_RB), response_body=_write_body(1),
+                       request_body=DELETED_EVENT, fetch=None,
+                       post=lambda p, b: _gql_obj({"id": "-4147742498941120163",
+                                                   "name": "xzhAuditEvent_1"}),
+                       application_id="900")
+    assert got["status"] == "MISMATCH" and got["present"] is True
+
+
+def test_object_kind_response_without_content_key_is_failed():
+    got = run_readback(_contract(EVENT_SPEC), response_body=_write_body("-1"),
+                       request_body=_event_req(), fetch=None,
+                       post=lambda p, b: {"traceId": "t", "data": {"data0": {"code": "BOOT_0000"}}},
+                       application_id="900")
+    assert got["status"] == "FAILED" and "content" in got["reason"]
+
+
+def test_registry_event_and_refer_readback_specs_work_on_sample_shapes():
+    from components.platform_operations.registry import UdcOperationRegistry
+    reg = UdcOperationRegistry.default().all()
+    ev = reg["udc.event.create"].readback
+    assert ev["kind"] == "object" and ev["path"].endswith("udcEventGet")
+    assert [c["field"] for c in ev["match"]] == ["id", "name"]
+    got = run_readback(reg["udc.event.create"],
+                       response_body=_write_body("-4147742498941120163"),
+                       request_body=_event_req(), fetch=None,
+                       post=lambda p, b: _gql_obj({"id": "-4147742498941120163",
+                                                   "name": "xzhAuditEvent_1"}),
+                       application_id="900")
+    assert got["status"] == "VERIFIED"
+
+    rf = reg["udc.refer.config.create"].readback
+    assert rf["path"].endswith("udcReferConfigGroupListPost")
+    assert rf["body"]["variables"]["params0"]["params"] == {"appId": "$app_id"}
+    assert [c["field"] for c in rf["match"]] == ["id", "caption"]
+    req = {"query": "m", "variables": {"params0": {"appId": "900", "caption": "参照样本"}}}
+    got2 = run_readback(reg["udc.refer.config.create"],
+                        response_body=_write_body("957581712659522171"), request_body=req,
+                        fetch=None,
+                        post=lambda p, b: _gql_obj([{"id": "957581712659522171",
+                                                     "caption": "参照样本"}]),
+                        application_id="900")
+    assert got2["status"] == "VERIFIED"
+
+
+def test_registry_event_and_refer_delete_readbacks_verify_absent():
+    from components.platform_operations.registry import UdcOperationRegistry
+    reg = UdcOperationRegistry.default().all()
+    ev = reg["udc.event.delete"]
+    assert ev.readback["kind"] == "object" and ev.readback["expect"] == "absent"
+    got = run_readback(ev, response_body={"code": "BOOT_0000", "status": 0, "data": {"content": 1}},
+                       request_body={"appId": "900", "id": "-77"}, fetch=None,
+                       post=lambda p, b: _gql_obj(None), application_id="900")
+    assert got["status"] == "VERIFIED" and got["present"] is False
+
+    rf = reg["udc.refer.config.delete"]
+    assert rf.readback["expect"] == "absent"
+    got2 = run_readback(rf, response_body={"code": "BOOT_0000", "status": 0, "data": {"content": 1}},
+                        request_body={"groupId": "957581712659522171"}, fetch=None,
+                        post=lambda p, b: _gql_obj([]), application_id="900")
+    assert got2["status"] == "VERIFIED" and got2["present"] is False

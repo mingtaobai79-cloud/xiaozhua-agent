@@ -605,7 +605,7 @@
       "auth": true,
       "status": "PARTIAL",
       "note": "执行已登记写契约，并自带写后回读校验",
-      "blocker": "cdp 与 host+cookie 两条通道均已真机闭环（create/delete 自动回读 VERIFIED）；62 条写契约中 6 条登记了回读规格（udc.enum.create 已按 2026-12-16 真机样本接 GraphQL per-app 面 + id/code 双条件），其余只能 SKIPPED"
+      "blocker": "cdp 与 host+cookie 两条通道均已真机闭环（create/delete 自动回读 VERIFIED）；62 条写契约中 10 条登记了回读规格（2026-12-16 真机样本：udc.enum.create 用 GraphQL udcEnumSearchNoPagePost + id/code 双条件；udc.event.create/delete 用 udcEventGet 单对象；udc.refer.config.create/delete 用 udcReferConfigGroupListPost 列表），其余只能 SKIPPED"
     }
   ]
 }

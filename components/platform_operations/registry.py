@@ -1280,6 +1280,67 @@ class UdcOperationRegistry:
                 ],
                 "expect": "exists",
             },
+            # 真机样本 §7.1（2026-12-16）：事件回读只有 udcEventGet 有效（单对象，不是列表）；
+            # udcEventListPost 行为不稳定（同一 body 有时 BOOT_0000 []、有时 BOOT_3000），不能用。
+            # content 为 null = 已删（expect absent 判据）。双条件：id + name（写请求 params0.name）。
+            "udc.event.create": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcEventGet",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcEventGetInputPath) "
+                              "{ data0: udcEventGet(path: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"appId": "$app_id", "id": "$content"}},
+                },
+                "kind": "object",
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "name", "from": "request", "value": "$request.name"},
+                ],
+                "expect": "exists",
+            },
+            # 真机样本 §7.2（2026-12-16）：groupId 就在 item 的 id 字段；按 caption 做第二条件。
+            "udc.refer.config.create": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcReferConfigGroupListPost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcReferConfigGroupListPostInputBody) "
+                              "{ data0: udcReferConfigGroupListPost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"params": {"appId": "$app_id"}}},
+                },
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "caption", "from": "request", "value": "$request.caption"},
+                ],
+                "expect": "exists",
+            },
+            # 删后回读（样本 §7.1/§7.2）：同读面，expect absent；id 来自删除请求本身。
+            "udc.event.delete": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcEventGet",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcEventGetInputPath) "
+                              "{ data0: udcEventGet(path: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"appId": "$app_id", "id": "$request.id"}},
+                },
+                "kind": "object",
+                "match": {"field": "id", "from": "request", "value": "$request.id"},
+                "expect": "absent",
+            },
+            "udc.refer.config.delete": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcReferConfigGroupListPost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcReferConfigGroupListPostInputBody) "
+                              "{ data0: udcReferConfigGroupListPost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"params": {"appId": "$app_id"}}},
+                },
+                "match": {"field": "id", "from": "request", "value": "$request.groupId"},
+                "expect": "absent",
+            },
             "udc.entity.create": {"path": "/service/udc/entity/{id}", "id_from": "content", "expect": "exists"},
             "udc.entity.attribute.create": {"path": "/service/udc/entity/attribute/{id}", "id_from": "content", "expect": "exists"},
             "udc.entity.delete": {"path": "/service/udc/entity/{id}", "id_from": "request:id", "expect": "absent"},
