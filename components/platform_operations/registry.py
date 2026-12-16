@@ -1253,12 +1253,15 @@ class UdcOperationRegistry:
             OperationStatus.OBSERVED, True,
             [{"source": "core/facts/udc/entity/rule-domain.md:5-14", "evidence_level": "LIVE"},
              {"source": "xiaozhua_host_bootstrap.py:49-80", "evidence_level": "LIVE"}],
+            pre_check={"path": "udc/microflow/checkSchema",
+                       "require": {"check": True, "errors": 0}},
             verification_rules=("两步：先 POST /service/udc/microflow/checkSchema，判据 content.check==true 且 "
                                 "errors==0（BOOT_0000 也可能 check=False）→ 才 POST /service/udc/microflow/create",
                                 "校验不过不 create（平台本身不拦，会留一条空条件规则）",
                                 "state 默认 20（RELEASE）；写 10 的在 udcMicroflowSearchEntityRulePost 查不到",
-                                "★本契约只登记，不绑 body_builder：entity_rule_body 是单步构造器，"
-                                "绑定会把两步流程压成一步（由 entity_rule_publish 工具走流程）"),
+                                "★两步已落到契约的 pre_check：udc_write 先发 checkSchema，判据不全中返回 "
+                                "CHECK_FAILED 且**不执行主写**；不绑 body_builder（entity_rule_body 是单步构造器，"
+                                "调用方自己组装 MicroFlowDto 后传给 udc_write）"),
         )
         # ---- 写后回读规格（只登记有真实回读证据的；其余留给 SKIPPED）----
         # 指向不存在契约的条目一律加载期报错（静默失效已禁止）。
@@ -1280,6 +1283,58 @@ class UdcOperationRegistry:
                 "match": [
                     {"field": "id", "from": "response", "value": "$content"},
                     {"field": "code", "from": "request", "value": "$request.code"},
+                ],
+                "expect": "exists",
+            },
+            # 真机样本 §11（2026-12-16）：枚举项读面 udcEnumItemSearchNoPagePost（平铺列表），
+            # params.enumId 过滤生效；$request.enumId/$request.itemValue 从写请求 params0 取。
+            "udc.enum.item.create": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcEnumItemSearchNoPagePost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcEnumItemSearchNoPagePostInputBody) "
+                              "{ data0: udcEnumItemSearchNoPagePost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"params": {"appId": "$app_id",
+                                                         "enumId": "$request.enumId"}}},
+                },
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "itemValue", "from": "request", "value": "$request.itemValue"},
+                ],
+                "expect": "exists",
+            },
+            # 删后回读（样本 §3/§11）：枚举与枚举项都是逻辑删除，API 面查不到即 absent。
+            # 批量删的请求体是 {"ids":[...]}，匹配值用列表占位符 $request.ids（命中任一即算存在）。
+            "udc.enum.batch_delete": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcEnumSearchNoPagePost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcEnumSearchNoPagePostInputBody) "
+                              "{ data0: udcEnumSearchNoPagePost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"params": {"appId": "$app_id"}}},
+                },
+                "match": {"field": "id", "from": "response", "value": "$request.ids"},
+                "expect": "absent",
+            },
+            # 真机样本 §12（2026-12-16）：选项集读面 content 是对象，选项集在 categories[].enums[]
+            # （嵌套 → 用 list_path）；params0 直接放 appId（包一层 params 会 content:null）。
+            # query 文本按仓内 graphql_call.build_body(kind="query") 约定（<op>InputBody），
+            # 这条需 claude 真机端到端确认一次；不成立就改 kind/input_type，别猜别的形状。
+            "udc.option_set.create": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcUdcEnumCategorySelectCategoryAndEnumPost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcUdcEnumCategorySelectCategoryAndEnumPostInputBody) "
+                              "{ data0: udcUdcEnumCategorySelectCategoryAndEnumPost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"appId": "$app_id"}},
+                },
+                "list_path": "categories[].enums",
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "caption", "from": "request", "value": "$request.caption"},
                 ],
                 "expect": "exists",
             },

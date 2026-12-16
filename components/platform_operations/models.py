@@ -48,6 +48,10 @@ class UdcOperationContract:
     #   "envelope" → 工具返回 {"operation": <op_id>, "body": <真 payload>, ...}；
     #                udc_write 入口统一解包，operation 不一致一律 DENIED
     builder_output: str = "raw"
+    # 两步契约的前置校验步（如 entity_rule 的 checkSchema）：
+    #   {"path": "udc/microflow/checkSchema", "require": {"check": True, "errors": 0}}
+    # udc_write 先发这一步、判据全中才发主写；不中返回 CHECK_FAILED 且不执行主写。
+    pre_check: Mapping[str, Any] | None = None
 
     @property
     def http_method(self):

@@ -147,6 +147,46 @@ def _object_content(response: Any) -> tuple[bool, dict | None]:
     return False, None
 
 
+def _collect_path(root: Any, path: str) -> list | None:
+    """按路径收集列表项：``"categories[].enums"`` → 每段取同名键，遇列表展开。
+
+    ``root`` 必须是 dict（嵌套读面的 content 对象）；**第一段键不存在 → 返回 None**
+    （说明路径写错/读面形状变了，不能当成「空列表」去让 ``expect:absent`` 假通过）。
+    """
+    if not isinstance(root, dict):
+        return None
+    tokens = [t for t in str(path or "").replace("[]", "").split(".") if t]
+    if not tokens:
+        return None
+    if tokens[0] not in root:
+        return None
+    cur: list = [root]
+    for tok in tokens:
+        nxt: list = []
+        for obj in cur:
+            if not isinstance(obj, dict) or tok not in obj:
+                continue
+            v = obj[tok]
+            if isinstance(v, list):
+                nxt.extend(v)
+            elif isinstance(v, dict):
+                nxt.append(v)
+        cur = nxt
+    return cur
+
+
+def _cond_hit(item: dict, conds: list) -> bool:
+    """单条记录是否满足全部条件；条件值若是列表（``$request.ids``）→ 命中任一即算。"""
+    for f, want in conds:
+        got = str(item.get(f))
+        if isinstance(want, list):
+            if got not in want:
+                return False
+        elif got != want:
+            return False
+    return True
+
+
 def _match_out(spec: dict[str, Any], resolved: list) -> Any:
     if isinstance(spec.get("match"), dict):
         return {"field": resolved[0][0], "value": resolved[0][1]}   # 旧形状不变
@@ -196,7 +236,12 @@ def _post_readback(spec: dict[str, Any], *, response_body: Any, request_body: An
         v = _resolve(c["value"], ctx)
         if v is _MISSING:
             break
-        resolved.append((c["field"], str(v)))
+        if isinstance(v, (list, tuple)):
+            if not v:          # 空列表无法命中任何记录，也不能当成通过
+                break
+            resolved.append((c["field"], [str(x) for x in v]))
+        else:
+            resolved.append((c["field"], str(v)))
     if resolved_body is _MISSING or len(resolved) != len(conds):
         return {"status": "SKIPPED",
                 "reason": "回读规格的占位符无法从入参/写响应解析（$app_id / $content / $request.<field>）"}
@@ -215,19 +260,32 @@ def _post_readback(spec: dict[str, Any], *, response_body: Any, request_body: An
             return {"status": "FAILED", "reason": "回读响应里找不到 content 字段",
                     "path": spec["path"]}
         present = bool(obj)
-        hit = present and all(str(obj.get(f)) == v for f, v in resolved)
+        hit = present and _cond_hit(obj, resolved)
         ok = hit if expect == "exists" else (not present)
         return {
             "status": "VERIFIED" if ok else "MISMATCH",
             "expect": expect, "path": spec["path"], "method": "POST", "kind": "object",
             "match": match_out, "present": present, "hit": hit,
         }
-    items = _as_list(body)
-    if items is None:
-        return {"status": "FAILED", "reason": "回读响应里找不到列表（data.content 不是数组）",
-                "path": spec["path"]}
-    hit = any(isinstance(it, dict) and all(str(it.get(f)) == v for f, v in resolved)
-              for it in items)
+    list_path = spec.get("list_path")
+    if list_path:
+        found, obj = _object_content(body)
+        if found and not isinstance(obj, dict):
+            # 读面形状变了：content 本该是对象（嵌套树），不能退化成「空列表」
+            return {"status": "FAILED",
+                    "reason": "带 list_path 的回读需要 content 是对象（嵌套读面），实际不是",
+                    "path": spec["path"]}
+        items = _collect_path(obj, str(list_path)) if found else None
+        if items is None:
+            return {"status": "FAILED",
+                    "reason": f"list_path={list_path!r} 在回读响应里不存在（路径写错或读面形状变了）",
+                    "path": spec["path"]}
+    else:
+        items = _as_list(body)
+        if items is None:
+            return {"status": "FAILED", "reason": "回读响应里找不到列表（data.content 不是数组）",
+                    "path": spec["path"]}
+    hit = any(isinstance(it, dict) and _cond_hit(it, resolved) for it in items)
     ok = hit if expect == "exists" else not hit
     return {
         "status": "VERIFIED" if ok else "MISMATCH",

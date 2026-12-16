@@ -1,0 +1,258 @@
+"""回读引擎第二批：列表值占位符 / 嵌套 list_path / 两步契约前置校验（pre_check）。
+
+来源：真机样本 customer-evidence:udc-readback-samples-20261216.md §3/§11/§12（2026-12-16）。
+"""
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).parents[2]
+sys.path.insert(0, str(ROOT))
+
+from components.platform_operations.models import OperationStatus, UdcOperationContract  # noqa: E402
+from components.platform_operations.registry import UdcOperationRegistry  # noqa: E402
+from components.platform_operations.verify import run_readback  # noqa: E402
+from xiaozhua_host_bootstrap import bootstrap  # noqa: E402
+
+
+def _contract(readback):
+    return UdcOperationContract("x", "POST", "/x", "T", "R", OperationStatus.OBSERVED, True,
+                                readback=readback)
+
+
+def _gql(content):
+    return {"traceId": "t", "data": {"data0": {"code": "BOOT_0000", "status": 0,
+                                               "data": {"content": content}}}}
+
+
+APP = "900"
+
+
+def _run(spec, *, content=None, items=None, request=None, app="900"):
+    return run_readback(_contract(spec), response_body=_gql(content),
+                        request_body=request or {}, fetch=None,
+                        post=lambda p, b: _gql(items if items is not None else []),
+                        application_id=app)
+
+
+# ---------------------------------------------------------------- 列表值占位符
+IDS_ABSENT = {
+    "method": "POST", "path": "/service/udc/graphql?udcEnumSearchNoPagePost",
+    "body": {"query": "q", "variables": {"params0": {"params": {"appId": "$app_id"}}}},
+    "match": {"field": "id", "from": "response", "value": "$request.ids"},
+    "expect": "absent",
+}
+
+
+def test_list_placeholder_any_hit_means_present():
+    spec = dict(IDS_ABSENT, expect="exists")
+    got = _run(spec, items=[{"id": "-1"}, {"id": "-2"}],
+               request={"variables": {"params0": {"ids": ["-2", "-3"]}}})
+    assert got["status"] == "VERIFIED" and got["present"] is True
+    assert got["match"] == {"field": "id", "value": ["-2", "-3"]}
+
+
+def test_list_placeholder_absent_verified_when_none_left():
+    got = _run(IDS_ABSENT, items=[{"id": "-9"}],
+               request={"variables": {"params0": {"ids": ["-2", "-3"]}}})
+    assert got["status"] == "VERIFIED" and got["present"] is False
+
+
+def test_list_placeholder_absent_mismatch_when_one_left():
+    got = _run(IDS_ABSENT, items=[{"id": "-9"}, {"id": "-3"}],
+               request={"variables": {"params0": {"ids": ["-2", "-3"]}}})
+    assert got["status"] == "MISMATCH" and got["present"] is True
+
+
+def test_empty_list_placeholder_is_skipped_not_passed():
+    got = _run(IDS_ABSENT, items=[{"id": "-9"}],
+               request={"variables": {"params0": {"ids": []}}})
+    assert got["status"] == "SKIPPED"
+
+
+# ---------------------------------------------------------------- 嵌套 list_path
+TREE_SPEC = {
+    "method": "POST",
+    "path": "/service/udc/graphql?udcUdcEnumCategorySelectCategoryAndEnumPost",
+    "body": {"query": "q", "variables": {"params0": {"appId": "$app_id"}}},
+    "list_path": "categories[].enums",
+    "match": [{"field": "id", "from": "response", "value": "$content"},
+              {"field": "caption", "from": "request", "value": "$request.caption"}],
+    "expect": "exists",
+}
+
+
+def _tree(ids_captions, extra_category=True):
+    enums = [{"id": i, "caption": c} for i, c in ids_captions]
+    cats = [{"id": "cat1", "enums": enums}]
+    if extra_category:
+        cats.append({"id": "cat2", "enums": []})
+    return {"validate": True, "categories": cats, "enums": None}
+
+
+def test_list_path_nested_hit_is_verified():
+    got = _run(TREE_SPEC, content="5398792897171711731",
+               items=_tree([("5398792897171711731", "选项集A"), ("x", "别的")]),
+               request={"variables": {"params0": {"caption": "选项集A"}}})
+    assert got["status"] == "VERIFIED" and got["list_len"] == 2
+
+
+def test_list_path_nested_caption_mismatch_is_mismatch():
+    got = _run(TREE_SPEC, content="5398792897171711731",
+               items=_tree([("5398792897171711731", "别的")]),
+               request={"variables": {"params0": {"caption": "选项集A"}}})
+    assert got["status"] == "MISMATCH"
+
+
+def test_list_path_absent_after_delete_verified():
+    spec = dict(TREE_SPEC, expect="absent", match={"field": "id", "from": "response",
+                                                   "value": "$content"})
+    got = _run(spec, content="5398792897171711731", items=_tree([]))
+    assert got["status"] == "VERIFIED"
+
+
+def test_list_path_missing_key_is_failed_not_false_pass():
+    """路径首段不存在 → FAILED（否则 expect:absent 会假通过）。"""
+    spec = dict(TREE_SPEC, expect="absent", match={"field": "id", "from": "response",
+                                                   "value": "$content"})
+    got = _run(spec, content="1", items={"nope": []})
+    assert got["status"] == "FAILED" and "list_path" in got["reason"]
+
+
+def test_list_path_needs_object_content():
+    # content 是列表而不是对象（嵌套读面形状变了）→ FAILED，不能退化成空列表（否则 absent 假通过）
+    spec = dict(TREE_SPEC, expect="absent", match={"field": "id", "from": "response",
+                                                   "value": "$content"})
+    got = _run(spec, content="1", items=[{"id": "1"}])
+    assert got["status"] == "FAILED" and "对象" in got["reason"]
+    # content 缺失（响应里没有 content）→ 同样 FAILED，不许当成空列表
+    got2 = run_readback(_contract(dict(TREE_SPEC, expect="absent",
+                                       match={"field": "id", "from": "response", "value": "$content"})),
+                        response_body=_gql("1"), request_body={}, fetch=None,
+                        post=lambda p, b: {"traceId": "t", "data": {"data0": {"code": "BOOT_0000"}}},
+                        application_id="900")
+    assert got2["status"] == "FAILED"
+
+
+# ---------------------------------------------------------------- registry 登记
+def test_registry_specs_for_enum_item_enum_delete_and_option_set():
+    reg = UdcOperationRegistry.default().all()
+    item = reg["udc.enum.item.create"].readback
+    assert item["path"].endswith("udcEnumItemSearchNoPagePost")
+    assert item["body"]["variables"]["params0"]["params"]["enumId"] == "$request.enumId"
+    assert [c["field"] for c in item["match"]] == ["id", "itemValue"]
+
+    dele = reg["udc.enum.batch_delete"].readback
+    assert dele["expect"] == "absent" and dele["match"]["value"] == "$request.ids"
+
+    opt = reg["udc.option_set.create"].readback
+    assert opt["list_path"] == "categories[].enums"
+    assert opt["body"]["variables"]["params0"] == {"appId": "$app_id"}
+    assert [c["field"] for c in opt["match"]] == ["id", "caption"]
+
+
+def test_registry_option_set_spec_runs_against_sample_shape():
+    reg = UdcOperationRegistry.default().all()
+    got = run_readback(reg["udc.option_set.create"], response_body=_gql("5398792897171711731"),
+                       request_body={"query": "m", "variables": {"params0": {"caption": "选项集A"}}},
+                       fetch=None,
+                       post=lambda p, b: _gql(_tree([("5398792897171711731", "选项集A")])),
+                       application_id=APP)
+    assert got["status"] == "VERIFIED" and got["list_len"] == 1
+
+
+# ---------------------------------------------------------------- 两步契约 pre_check
+def test_entity_rule_publish_contract_has_pre_check():
+    c = UdcOperationRegistry.default().get("udc.entity.rule.publish")
+    assert c.pre_check == {"path": "udc/microflow/checkSchema",
+                           "require": {"check": True, "errors": 0}}
+    assert c.write is True and c.body_builder == "", "两步契约不绑单步构造器"
+
+
+class _PF:
+    def __init__(self, check):
+        _PF.check = check
+        _PF.sent = []
+
+    def post(self, path, body, **kw):
+        _PF.sent.append(path)
+        if path.endswith("/microflow/checkSchema"):
+            return {"status": 200, "json": {"code": "BOOT_0000", "status": 0,
+                                            "data": {"content": dict(_PF.check)}}}
+        return {"status": 200, "json": {"code": "BOOT_0000", "status": 0,
+                                        "data": {"content": "1026598281682062368"}}}
+
+    def get(self, path, **kw):
+        return {"status": 200, "json": {"code": "BOOT_0000", "status": 0,
+                                        "data": {"content": {"id": "1026598281682062368"}}}}
+
+    def close(self):
+        pass
+
+
+@pytest.fixture
+def rule_dto():
+    return {"appId": "900", "name": "r1", "type": "ENTITY_RULE",
+            "dataSchema": "{}", "state": 20}
+
+
+def test_precheck_fail_blocks_main_write(monkeypatch, rule_dto):
+    import components.transport.page_fetch as pf_mod
+    monkeypatch.setattr(pf_mod, "PageFetch", lambda port=0: _PF({"check": False, "errors": 1}))
+    caps = bootstrap(allow_network=False, credential_file=None)
+    got = caps["udc_write"]("udc.entity.rule.publish", "900", rule_dto, cdp_port=9999, confirm=True)
+    assert got["status"] == "CHECK_FAILED", got
+    assert got["stage"] == "pre_check" and got["check"] == {"check": False, "errors": 1}
+    assert "未执行主写" in got["note"]
+    assert all("checkSchema" in p for p in _PF.sent), "校验失败后不许发 create"
+
+
+def test_precheck_pass_then_main_write(monkeypatch, rule_dto):
+    import components.transport.page_fetch as pf_mod
+    monkeypatch.setattr(pf_mod, "PageFetch", lambda port=0: _PF({"check": True, "errors": 0}))
+    caps = bootstrap(allow_network=False, credential_file=None)
+    got = caps["udc_write"]("udc.entity.rule.publish", "900", rule_dto, cdp_port=9999, confirm=True)
+    assert got["status"] == "LIVE_ATTEMPTED", got
+    assert got["path"] == "/service/udc/microflow/create"
+    assert _PF.sent[0].endswith("/microflow/checkSchema")
+    assert _PF.sent[1].endswith("/microflow/create")
+    # 规则回读目前没有登记 readback 规格 → 如实 SKIPPED（不冒充 VERIFIED）
+    assert got["verification"]["status"] == "SKIPPED"
+
+
+class _Exec:
+    last = None
+
+    def __init__(self, *a, **k):
+        _Exec.last = self
+        self.posts = []
+        self.read_post_calls = []
+
+    def read_post(self, path, body):
+        self.read_post_calls.append(path)
+        return {"code": "BOOT_0000", "status": 0, "data": {"content": {"check": True, "errors": 0}}}
+
+    def read(self, path):
+        return {"code": "BOOT_0000", "status": 0, "data": {"content": {"id": "1026"}}}
+
+    def execute(self, operation, path, payload, *, application_id=None):
+        self.posts.append(path)
+        ev = type("Ev", (), {})()
+        ev.ok = True
+        ev.response_body = {"code": "BOOT_0000", "status": 0, "data": {"content": "1026"}}
+        ev.readback = None
+        ev.readback_ok = None
+        ev.to_dict = lambda: {"ok": True}
+        return ev
+
+
+def test_precheck_runs_on_executor_channel_too(monkeypatch, rule_dto):
+    import components.platform_operations.write_executor as we_mod
+    monkeypatch.setattr(we_mod, "WriteExecutor", _Exec)
+    caps = bootstrap(allow_network=False, credential_file=None)
+    got = caps["udc_write"]("udc.entity.rule.publish", "900", rule_dto,
+                            host="http://example.invalid", cookie="SY_ACCESS_TOKEN=x", confirm=True)
+    assert got["status"] == "LIVE_ATTEMPTED", got
+    assert _Exec.last.read_post_calls == ["/service/udc/microflow/checkSchema"]
+    assert _Exec.last.posts == ["/service/udc/microflow/create"]

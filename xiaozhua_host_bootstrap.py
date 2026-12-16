@@ -329,12 +329,39 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
                 return {"status": "DENIED",
                         "reason": "信封 body 必须是 dict（真 payload），拒绝发送"}
             payload = payload["body"]
+        def _pre_check(post_fn) -> dict[str, Any] | None:
+            """两步契约的前置校验步（如 entity_rule 的 checkSchema）。
+
+            通过 → 返回 None（继续发主写）；不通过 → 返回 CHECK_FAILED 结果，**不发主写**。
+            判据取 contract.pre_check["require"]（如 {"check": True, "errors": 0}），
+            读的是响应 content（REST data.content / GraphQL data.<op>.data.content）。
+            """
+            pre = getattr(contract, "pre_check", None)
+            if not pre:
+                return None
+            from components.platform_operations.verify import write_content
+            pre_path = udc_write_path(str(pre.get("path") or ""))
+            resp = post_fn(pre_path, payload)
+            content = write_content(resp)
+            req = dict(pre.get("require") or {})
+            ok_pre = isinstance(content, dict) and all(content.get(k) == v for k, v in req.items())
+            if ok_pre:
+                return None
+            return {"status": "CHECK_FAILED", "operation": operation, "stage": "pre_check",
+                    "path": pre_path, "check": content, "require": req,
+                    "note": ("前置校验未通过（判据 %s）；**未执行主写**。"
+                             "不要只看 BOOT_0000 —— 平台成功码不代表校验通过"
+                             % ", ".join(f"{k}=={v!r}" for k, v in req.items()))}
+
         if cdp_port:
             from components.platform_operations.verify import run_readback
             from components.platform_operations.write_executor import WriteExecutor
             from components.transport.page_fetch import PageFetch
             pf = PageFetch(int(cdp_port))
             try:
+                blocked = _pre_check(lambda q, b: ((pf.post(q, b) or {}).get("json") or {}))
+                if blocked:
+                    return blocked
                 try:
                     r = pf.post(path, payload)
                 except Exception as exc:
@@ -374,6 +401,9 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
                              operations={operation}, max_writes=1,
                              reason="udc_write 单次授权"),
             allow_network=allow_network)
+        blocked = _pre_check(lambda q, b: executor.read_post(q, b))
+        if blocked:
+            return blocked
         ev = executor.execute(operation, path, payload, application_id=str(application_id))
         verification = None
         if verify and ev.ok:
