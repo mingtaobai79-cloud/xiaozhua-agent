@@ -22,6 +22,24 @@ from typing import Any
 _REPO_ROOT = Path(__file__).resolve().parent
 
 
+def udc_write_path(raw: str) -> str:
+    """契约 path → 实际可发的 URL 路径（udc_write 唯一归一入口）。
+
+    契约里 path 的写法有三种既有约定（120+ 条契约，不许逐条改数据）：
+      - ``/service/...``（或 ``service/...``）→ 原样加前导 ``/``
+      - ``udc/...`` 或 ``/udc/...`` → ``/service/udc/...``（如 udc/microflow/create）
+      - 其余（``graphql?op``、``udc-runtime/...``）→ ``/service/udc/...``
+
+    旧实现把 ``udc/...`` 落到 ``/service/udc/udc/...``（404），这里修的是函数本身。
+    """
+    p = (raw or "").lstrip("/")
+    if p.startswith("service/"):
+        return "/" + p
+    if p.startswith("udc/"):
+        return "/service/" + p
+    return "/service/udc/" + p
+
+
 def _find_rules_dir() -> Path:
     """定位 construction-rules 目录。
 
@@ -269,19 +287,19 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
         if not cdp_port and not (host and cookie):
             return {"status": "BLOCKED",
                     "reason": "需要 cdp_port（推荐，cookie 不离开浏览器）或 host+cookie"}
-        path = contract.path
-        if not path.startswith("/service/"):
-            path = ("/service" + path) if path.startswith("/udc/") else "/service/udc/" + path
+        path = udc_write_path(contract.path)
         payload = body if body is not None else {}
-        # 统一信封：{"operation": "<op_id>", "body": <真 payload>}。只有这一种形状；
-        # 信封声明的 operation 与入参不一致 → fail-closed 拒绝，不替调用方选。
-        if (isinstance(payload, dict) and "operation" in payload
-                and isinstance(payload.get("body"), dict)):
+        # 统一信封：{"operation": "<op_id>", "body": <真 payload>}。只有这一种形状。
+        # operation 与入参不一致，或 body 不是 dict → fail-closed 拒绝，不替调用方选。
+        if isinstance(payload, dict) and "operation" in payload:
             declared = str(payload.get("operation") or "")
             if declared != operation:
                 return {"status": "DENIED",
                         "reason": (f"信封 operation={declared!r} 与入参 "
                                    f"operation={operation!r} 不一致，拒绝发送")}
+            if not isinstance(payload.get("body"), dict):
+                return {"status": "DENIED",
+                        "reason": "信封 body 必须是 dict（真 payload），拒绝发送"}
             payload = payload["body"]
         if cdp_port:
             from components.platform_operations.verify import run_readback
@@ -318,7 +336,9 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
         if verify and ev.ok:
             from components.platform_operations.verify import run_readback
             verification = run_readback(contract, response_body=ev.response_body,
-                                        request_body=payload, fetch=executor.read)
+                                        request_body=payload, fetch=executor.read,
+                                        post=executor.read_post,
+                                        application_id=application_id)
             ev.readback = verification
             ev.readback_ok = verification.get("status") == "VERIFIED"
         return {"status": "LIVE_ATTEMPTED" if ev.ok else "FAILED",

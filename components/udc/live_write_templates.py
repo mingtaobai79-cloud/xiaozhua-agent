@@ -81,7 +81,9 @@ WRITE_TEMPLATES: dict[str, dict] = {
                  "caption": "<caption>", "fieldIds": "<attrId逗号分隔>",
                  "fieldNames": "<names>", "fieldCaptions": "<captions>", "type": "NORMAL"},
         "verified": "id=8907545166533903531",
-        "note": "回读接口 /udc/index/entity/list body 形态待调（SingleRequest）",
+        "note": "2026-10-14 REST 探针那一轮（/service/udc/index）；2026-11-11 LIVE 闭环走的另一条"
+                "写面是 GraphQL /service/udc/graphql?udcIndexPost（契约 udc.index.create 登记的是后者，"
+                "见 docs/audit/mcp-tools-live-batch2.md §1）。两条通道并存，勿互相覆盖。",
     },
     "page_create": {
         "channel": "rest", "method": "POST", "path": "/service/udc/page-info/base-info/create",

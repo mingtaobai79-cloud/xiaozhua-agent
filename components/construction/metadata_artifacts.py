@@ -2,8 +2,11 @@
 
 证据基线（skill xiaozhua-udc-design-time-build / references/metadata-artifact-apis.md，
 全部 test2 LIVE 探针推进所得，逐字段照录不臆造）：
-- 索引 POST /service/udc/index：{caption, entityId, fieldIds=逗号分隔字符串}
-  （fieldIds 给数组报 BOOT_3002 ... to type String）
+- 索引：**契约写面 = GraphQL `POST /service/udc/graphql?udcIndexPost`**（2026-11-11 LIVE：
+  index_body 建成 → udcIndexDeleteBatchPost 删掉，docs/audit/mcp-tools-live-batch2.md §1）；
+  body {caption, entityId, fieldIds=逗号分隔字符串}（fieldIds 给数组报 BOOT_3002 to type String）。
+  另有一次 2026-10-14 的 REST 探针 `POST /service/udc/index`（live_write_templates.index_create，
+  字段集更全）——两条通道并存，契约按较新的 LIVE 闭环登记在 udcIndexPost 上，勿互相覆盖。
 - 枚举 POST /service/udc/graphql?udcEnumPost：body 见 build_enum_body docstring
   （2026-10-20 设计器 UI 抓包 + ctp_enum DB 回读逐字段证实；**不是** REST /udc/udc-enum）
 - 枚举项 POST /service/udc/udc-enum-item：{appId, enumId, caption, code(Int), name,

@@ -1144,8 +1144,8 @@ class UdcOperationRegistry:
             [{"source": "docs/audit/mcp-tools-live-batch2.md:15", "evidence_level": "LIVE"},
              {"source": "components/construction/metadata_artifacts.py:45", "evidence_level": "LIVE"},
              {"source": "core/facts/udc/entity/refer-event-index-tabs.md:26", "evidence_level": "LIVE"}],
-            verification_rules=("LIVE 2026-11-11：index_body → udcIndexPost 建成 id=144990080312625299，"
-                                "udcIndexDeleteBatchPost content=1 删掉（mcp-tools-live-batch2.md §1）",
+            verification_rules=("LIVE 2026-11-11：index_body → udcIndexPost 建成、"
+                                "udcIndexDeleteBatchPost content=1 删掉（建成 id 见 docs/audit/mcp-tools-live-batch2.md §1）",
                                 "回读面候选 udcIndexEntityListPost body=实体 id(Long 标量，非对象)；"
                                 "该批真机表里回读列是「—」，未取证 → 不登记 readback 规格",
                                 "fieldIds 传数组报 BOOT_3002（to type String），必须逗号字符串"),
@@ -1158,8 +1158,8 @@ class UdcOperationRegistry:
             [{"source": "docs/audit/mcp-tools-live-batch2.md:16", "evidence_level": "LIVE"},
              {"source": "components/construction/metadata_artifacts.py:208", "evidence_level": "LIVE"},
              {"source": "core/facts/udc/entity/refer-event-index-tabs.md:9", "evidence_level": "LIVE"}],
-            verification_rules=("LIVE 2026-11-11：event_body → udcEventPost 建成 id=-5445124548271606368，"
-                                "udcEventDeletePost content=1 删掉（mcp-tools-live-batch2.md §1）",
+            verification_rules=("LIVE 2026-11-11：event_body → udcEventPost 建成、"
+                                "udcEventDeletePost content=1 删掉（建成 id 见 docs/audit/mcp-tools-live-batch2.md §1）",
                                 "★事件绑的是 DTO 不是实体：eventData 必须指向 udc_data_transfer_object.id；"
                                 "没有 DTO 时 BOOT_0000 但列表 0 条（core/facts/udc/entity/event-dto-binding.md）",
                                 "★「建成功」不足以判定可用，必须过列表/详情接口（同上）",
@@ -1173,8 +1173,8 @@ class UdcOperationRegistry:
             "GraphQL data.<op>.data.content = 事件 id", OperationStatus.OBSERVED, True,
             [{"source": "docs/audit/mcp-tools-live-batch2.md:17", "evidence_level": "LIVE"},
              {"source": "components/construction/metadata_artifacts.py:219", "evidence_level": "LIVE"}],
-            verification_rules=("LIVE 2026-11-11：event_data_body → udcEventCreateWithDataPost 建成 "
-                                "id=815500718291899191，udcEventDeletePost content=1 删掉（mcp-tools-live-batch2.md §1）",
+            verification_rules=("LIVE 2026-11-11：event_data_body → udcEventCreateWithDataPost 建成、"
+                                "udcEventDeletePost content=1 删掉（建成 id 见 docs/audit/mcp-tools-live-batch2.md §1）",
                                 "★不是 udcEventPost：这条 op 带 eventDataList（消息源=微流程）",
                                 "eventDataList 必须是数组（传单对象报反序列化失败，CHANGELOG.md 修复 #4）"),
         )
@@ -1186,9 +1186,9 @@ class UdcOperationRegistry:
             [{"source": "docs/audit/mcp-tools-live-batch2.md:18", "evidence_level": "LIVE"},
              {"source": "components/udc/graphql_write_ops.py:106-109", "evidence_level": "STATIC_CATALOG"},
              {"source": "components/construction/metadata_artifacts.py:264", "evidence_level": "STATIC_CATALOG"}],
-            verification_rules=("LIVE 2026-11-11：refer_config_body → udcReferConfigCreateConfigInfoPost 建成 "
-                                "groupId=5388640036410513956，udcReferConfigDeleteByGroupIdPost content=1 删掉、"
-                                "再删 content=0（mcp-tools-live-batch2.md §1）",
+            verification_rules=("LIVE 2026-11-11：refer_config_body → udcReferConfigCreateConfigInfoPost 建成、"
+                                "udcReferConfigDeleteByGroupIdPost content=1 删掉、再删 content=0"
+                                "（建成 groupId 见 docs/audit/mcp-tools-live-batch2.md §1）",
                                 "回读面候选 GET /service/udc/refer-config/{id}（refer-event-index-tabs.md §3）；"
                                 "分组列表 udcReferConfigGroupListPost 返回全应用数据，不能当精确回读",
                                 "type ∈ List|TreeList|LeftTreeRightList（builder 已 fail-closed 校验）"),
