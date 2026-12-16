@@ -401,3 +401,42 @@ def test_udc_write_docstring_lists_check_statuses():
     doc = caps["udc_write"].__doc__ or ""
     for word in ("CHECK_FAILED", "CHECK_UNKNOWN", "TIMEOUT_UNKNOWN"):
         assert word in doc, f"udc_write docstring 缺状态说明：{word}"
+
+
+# ---------------------------------------------------------------- 两条删除契约（参数 / 字段集，2026-12-16 后补）
+def test_registry_parameter_and_attribute_set_delete_contracts():
+    reg = UdcOperationRegistry.default().all()
+    pd = reg["udc.parameter.delete"]
+    assert pd.write is True and pd.path == "graphql?udcCtpParameterDefinitonDeletePost"
+    assert pd.readback["expect"] == "absent"
+    assert pd.readback["match"] == {"field": "id", "from": "request", "value": "$request.id"}
+    assert "UNVERIFIED" in " ".join(pd.verification_rules), "body 形状没证据，必须在规则里写明"
+
+    ad = reg["setting.attribute_set.delete"]
+    assert ad.write is True and ad.path == "/udc/attributeSet/delete"
+    assert ad.readback["path"] == "/service/udc/attributeSet/search-list"
+    assert ad.readback["body"] == {"appId": "$app_id"}
+    assert ad.readback["expect"] == "absent"
+
+
+def test_attribute_set_delete_readback_against_rest_search_list_shape():
+    reg = UdcOperationRegistry.default().all()
+    rest = lambda content: {"code": "BOOT_0000", "status": 0, "message": "SUCCESS",
+                            "data": {"content": content}}
+    items = [{"id": "4677407066683472008", "name": "setA", "caption": "字段集A", "appId": APP}]
+    got = run_readback(reg["setting.attribute_set.delete"], response_body=rest(1),
+                       request_body={"id": "4677407066683472008"}, fetch=None,
+                       post=lambda p, b: rest([]), application_id=APP)
+    assert got["status"] == "VERIFIED" and got["present"] is False
+    got2 = run_readback(reg["setting.attribute_set.delete"], response_body=rest(0),
+                        request_body={"id": "4677407066683472008"}, fetch=None,
+                        post=lambda p, b: rest(items), application_id=APP)
+    assert got2["status"] == "MISMATCH" and got2["present"] is True
+
+
+def test_parameter_delete_readback_query_and_params():
+    reg = UdcOperationRegistry.default().all()
+    spec = reg["udc.parameter.delete"].readback
+    body = spec["body"]
+    assert "udcCtpParameterDefinitonSearchInputBody" in body["query"]
+    assert body["variables"]["params0"] == {"params": {"appId": "$app_id"}}

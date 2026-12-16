@@ -17,6 +17,7 @@
 | `udc.parameter.create` | POST | `graphql?udcCtpParameterDefinitonPost` | 是 | **LIVE PASS** |
 | `udc.parameter.update` | POST | `graphql?udcCtpParameterDefinitonUpdatePost` | 是 | LIVE |
 | `udc.parameter.search` | POST | `graphql?udcCtpParameterDefinitonSearch` | 否 | LIVE |
+| `udc.parameter.delete` | POST | `graphql?udcCtpParameterDefinitonDeletePost` | 是 | UNVERIFIED（op 存在已探；**body 形状待探**，一次为限试 `{appId, id}`） |
 | 数据类型候选 | POST | `graphql?udcDataTypeDataTypesParamGet` | 否 | LIVE |
 
 ## ⚠ `Definiton` 少一个 i —— 平台拼写错误

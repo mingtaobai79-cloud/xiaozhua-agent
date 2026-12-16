@@ -459,6 +459,19 @@ class UdcOperationRegistry:
              "读面：POST 但不写数据；不需 WriteScope"),
             )
 
+        contracts["udc.parameter.delete"] = UdcOperationContract(
+            "udc.parameter.delete", "POST", "graphql?udcCtpParameterDefinitonDeletePost",
+            "udcCtpParameterDefinitonDeletePostInputBody", "SingleResponse<Long>",
+            OperationStatus.OBSERVED, True,
+            [dict(param_base, operation="udcCtpParameterDefinitonDeletePost")],
+            ("id",),
+            ("删除参数（op 名 Definiton 少一个 i，照抄）",
+             "★ body 形状 **UNVERIFIED**：只知 op 存在（operation-matrix.md:53 空 body 回 BOOT_0000，"
+             "成功码不可信）；facts parameter/create.md:86 记「参数删除接口 UNVERIFIED」",
+             "探法（一次为限）：先试 {appId, id}（update 必填族去掉 caption），成了把实测形状回填本契约；"
+             "不成停手记 BLOCKED，别再造变体",
+             "写操作：须显式 WriteScope"),
+            )
         # 流水号：写面 body 未定稿（sections 字段名待抓包），状态标 UNKNOWN 而非 LIVE
         serial_base = {
             "source": "live-graphql-serial", "artifact": "udc-web-5.3.517.jar",
@@ -650,6 +663,17 @@ class UdcOperationRegistry:
              "widgetConfig 必须是 JSON **字符串**，不是对象",
              "sourceType='ATTRIBUTESET'，entityId=sourceId=字段集 id",
              "name 是编码（英文/拼音），不能含中文",
+             "写操作：须显式 WriteScope"),
+            )
+
+        contracts["setting.attribute_set.delete"] = UdcOperationContract(
+            "setting.attribute_set.delete", "POST", "/udc/attributeSet/delete",
+            "body {\"id\": <Long>}（@MultiRequestBody Long id）", "SingleResponse<Long>",
+            OperationStatus.OBSERVED, True,
+            [dict(aset_base, operation="POST /service/udc/attributeSet/delete")],
+            ("id",),
+            ("删除字段集；存在性已探：空 body 回 UDC_ENTITY_0022 字段集不存在（operation-matrix.md:69）",
+             "★ @MultiRequestBody Long id → body 键 id（与 select-attribute-list 的 attributeSetId 同一约定）",
              "写操作：须显式 WriteScope"),
             )
 
@@ -1370,6 +1394,30 @@ class UdcOperationRegistry:
                 },
                 "list_path": "categories[].enums",
                 "match": {"field": "id", "from": "response", "value": "$request.ids"},
+                "expect": "absent",
+            },
+            # 参数删除后 absent：读面 udcCtpParameterDefinitonSearch（registry udc.parameter.search 契约，
+            # request_type=udcCtpParameterDefinitonSearchInputBody）；body 形状按 §15 的 params 包裹写法，
+            # query 文本按 build_body(kind="query") 约定 —— 待 claude 真机确认一次。
+            "udc.parameter.delete": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcCtpParameterDefinitonSearch",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcCtpParameterDefinitonSearchInputBody) "
+                              "{ data0: udcCtpParameterDefinitonSearch(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"params": {"appId": "$app_id"}}},
+                },
+                "match": {"field": "id", "from": "request", "value": "$request.id"},
+                "expect": "absent",
+            },
+            # 字段集删除后 absent：读面 search-list {appId}（2026-12-16 实测：200 BOOT_0000，
+            # data.content 数组，item 有 id(str)/name/caption/appId(str)…）。
+            "setting.attribute_set.delete": {
+                "method": "POST",
+                "path": "/service/udc/attributeSet/search-list",
+                "body": {"appId": "$app_id"},
+                "match": {"field": "id", "from": "request", "value": "$request.id"},
                 "expect": "absent",
             },
             # 真机样本 §7.1（2026-12-16）：事件回读只有 udcEventGet 有效（单对象，不是列表）；

@@ -19,7 +19,7 @@
 | `setting.attribute_set.delete` | POST | `/udc/attributeSet/delete` | 是 | UNVERIFIED |
 | `setting.attribute_set.batch_delete` | POST | `/udc/attributeSet/batch-delete` | 是 | UNVERIFIED |
 | `setting.attribute_set.get` | GET | `/udc/attributeSet/{id}` | 否 | UNVERIFIED |
-| `setting.attribute_set.search_list` | POST | `/udc/attributeSet/search-list` | 否 | UNVERIFIED |
+| `setting.attribute_set.search_list` | POST | `/udc/attributeSet/search-list` | 否 | LIVE（2026-12-16 只读复验：body `{appId}` 即可，返回 `data.content` 数组，item 含 `id/name/caption/appId`） |
 | `setting.attribute_set.select_by_appid` | POST | `/udc/attributeSet/select-by-appid` | 否 | UNVERIFIED |
 | `setting.attribute_set.search_term` | POST | `/udc/attributeSet/search/term` | 否 | LIVE（页面加载） |
 | `setting.attribute_set.select_attributes` | POST | `/udc/attributeSet/select-attribute-list` | 否 | **LIVE PASS** |
