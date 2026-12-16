@@ -25,6 +25,7 @@ SERVER_INFO = {"name": "xiaozhua-mcp", "version": "0.1.0"}
 # schema 由 inspect 签名自动生成（`_schema_from_callable`），加一个 key 即可，不用手抄。
 TOOL_KEYS = (
     "dispatch", "generate", "generate_from_requirement", "live_probe", "deploy_plan",
+    "entity_attribute_body",
     "udc_contract_search", "udc_write",
     # ---- 运行期日志（Loki，经 Grafana datasource proxy，只读）----
     "logs_search", "logs_labels", "logs_envs",
@@ -78,6 +79,7 @@ MCP_TOOL_NAMES = {
     "generate_from_requirement": "xiaozhua_generate_from_requirement",
     "live_probe": "xiaozhua_live_probe",
     "deploy_plan": "xiaozhua_deploy_plan",
+    "entity_attribute_body": "xiaozhua_entity_attribute_body",
     "udc_contract_search": "xiaozhua_udc_contract_search",
     "udc_write": "xiaozhua_udc_write",
     "logs_search": "xiaozhua_logs_search",
@@ -224,6 +226,11 @@ def build_tool_schemas(caps: dict[str, Callable]) -> list[dict]:
         "logs_labels": "列日志 label（不传 label 返回全部 label 名，传了返回取值），用来发现 app / pod / namespace。",
         "logs_envs": "已配置的日志环境 + 每个环境能否列 label（连通性自检）。",
         "udc_contract_search": "离线查 UDC 接口契约、证据和回读规则，支持 operation ID、路径或常见中文动作。",
+        "entity_attribute_body": ("构造新增单个实体属性的 body → POST /service/udc/entity/attribute（单对象）。"
+                                  "★ 端点收单个 AttributeDto，数组 → BOOT_3002；多属性逐条调用本工具+逐条 udc_write。"
+                                  "★ entityId 传实体 create 返回的 data.content（真实 id）；占位符 <entity_id> 拒绝。"
+                                  "★ dataType 必填；物理列正规路径是 RELEASE 构建，手工 ALTER 时 column_name 要与列名一致。"
+                                  "组装后调 xiaozhua_udc_write(operation='udc.entity.attribute.create') 发送并自动回读。"),
         "udc_write": ("执行已登记的 UDC 写契约。默认 DENIED；需 confirm=True 且 cdp_port 或 host+cookie。"
                       "写成功只回 LIVE_ATTEMPTED，必须按契约 verification_rules 回读才算通过。"
                       "cdp 通道返回 TIMEOUT_UNKNOWN 表示请求可能已发出并落库（回包丢了），先回读再决定是否重发，别直接重试。"),

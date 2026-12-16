@@ -187,7 +187,8 @@ def test_call_deploy_plan_datatype_infer(server: McpServer):
                                                "attributes": [{"name": "acceptance_date"}]}}})
     data = json.loads(resp["result"]["content"][0]["text"])
     step2 = (data.get("steps") or [])[1]
-    attr = step2["body"][0]
+    # 单属性时 attribute step 的 body 是单个对象（可直接喂 udc_write）；多属性才是逐条模板列表
+    attr = step2["body"][0] if isinstance(step2["body"], list) else step2["body"]
     assert attr["dataType"] == "DATE"
     assert any("acceptance_date" in u for u in data.get("unknowns", []))
 

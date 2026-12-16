@@ -7,8 +7,8 @@
 ## 概览
 
 ```
-bootstrap 可调用能力  75
-MCP 工具总数          72
+bootstrap 可调用能力  76
+MCP 工具总数          73
 需要凭据的工具        6（xiaozhua_udc_write / xiaozhua_microflow_publish / xiaozhua_expression_verify / xiaozhua_expression_filter / xiaozhua_entity_rule_publish / xiaozhua_build_watch）
 ```
 
@@ -18,7 +18,7 @@ MCP 工具总数          72
 |---|---:|
 | 跨模块 | 19 |
 | application | 10 |
-| entity | 4 |
+| entity | 5 |
 | setting | 16 |
 | serial | 2 |
 | flow | 7 |
@@ -70,11 +70,12 @@ MCP 工具总数          72
 | `xiaozhua_build_watch` 🔑 | `app_id` | `app_name`, `cred_file`, `deploy_type`, `env`, `namespace`, `app`, `pod`, `grep`, `minutes`, `rounds`, `interval_s`, `poll_interval`, `timeout_s`, `limit`, `confirm` | 构建→轮询终态→拉日志（写，需 confirm） |
 | `xiaozhua_logs_watch` | — | `env`, `namespace`, `app`, `pod`, `grep`, `minutes`, `limit`, `rounds`, `interval_s` | 循环拉日志并按级别归类（只读） |
 
-### entity（4）
+### entity（5）
 
 | 工具 | 必填参数 | 可选参数 | 说明 |
 |---|---|---|---|
 | `xiaozhua_deploy_plan` | `application_id`, `entity_name`, `attributes` | `caption`, `stereotype`, `deploy_type` | 建实体四步部署方案（出 body） |
+| `xiaozhua_entity_attribute_body` | `application_id`, `entity_id`, `name`, `caption`, `data_type` | `order_no`, `column_name`, `not_null`, `max_length`, `min_length`, `decimal_digits`, `searchable`, `uniqueness`, `multi_select`, `relation_type`, `relation_app`, `relation_entity`, `description`, `extra` | 单个实体属性 create body（单对象，配 udc_write 用） |
 | `xiaozhua_index_body` | `caption`, `entity_id`, `field_ids` | — | 索引 body |
 | `xiaozhua_dto_body` | `app_id`, `caption`, `name`, `attributes` | — | DTO + 属性 body |
 | `xiaozhua_refer_config_body` | `app_id`, `entity_id`, `caption`, `refer_type`, `terminals` | `group_id` | 实体参照配置 body |

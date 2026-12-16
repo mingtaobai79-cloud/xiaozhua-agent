@@ -131,6 +131,102 @@ def _attr_body(name: str, caption: str, dt: str, a: dict, app_id: int, entity_id
     return body
 
 
+# ------------------------------------------------------------------ 单属性 body
+# 建属性端点 POST /service/udc/entity/attribute 收 **单个 AttributeDto 对象**（数组 → BOOT_3002）。
+# 必填：appId(数字) + entityId(建实体返回的 data.content) + name + caption + dataType（缺 → BOOT_1001）。
+# 依据：core/facts/udc/entity/attribute-create.md §3/§4/§7（R2/R6 LIVE）。
+# extra 只放行有 DTO 字段证据的键（components/udc/entity_constraints.py ATTRIBUTE_FIELDS ∪ 72 字段实测清单里
+# 建属性可携带的那些，见 core/facts/udc/write-chain/entity-attribute-realmachine-write-chain.md）。
+_ATTR_EXTRA_ALLOWED: frozenset[str] = frozenset({
+    "columnName", "useSnapshot", "dataI18n", "defaultValue", "defaultValueCaption",
+    "defaultValueExpressionDesignData", "defaultValueExpressionRuntimeData",
+    "min", "max", "pattern", "patternMessage", "widgetConfig", "sourceType",
+    "dataTypeDisplayName", "dataFormat", "relationEntityName", "relationCode",
+    "relationCtpEnum", "valueScopeExpression", "searchable", "defaultValueIsChange",
+    "enableEncryption", "enableDesensitization", "encryption", "desensitization",
+    "auditLog", "hidden", "edit", "permission", "calculate", "expressionDesignData",
+    "expressionRuntimeData", "attributeGroup", "attributeGroupId", "inCondition",
+})
+
+
+def build_entity_attribute_body(application_id: Any, entity_id: Any, name: str, caption: str,
+                                data_type: str, *, order_no: int | None = None,
+                                column_name: str | None = None, not_null: bool | None = None,
+                                max_length: int | None = None, min_length: int | None = None,
+                                decimal_digits: int | None = None,
+                                searchable: bool | None = None,
+                                uniqueness: bool | None = None,
+                                multi_select: bool | None = None,
+                                relation_type: Any = None, relation_app: str | None = None,
+                                relation_entity: str | None = None,
+                                description: str | None = None,
+                                extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    """单个实体属性的 create body（**单对象**，直接喂 ``udc_write("udc.entity.attribute.create", …)``）。
+
+    字段对齐 LIVE：``appId``(数字 Long) + ``entityId``(实体 create 返回的 data.content，可为负) +
+    ``name`` + ``caption`` + ``dataType``（必填，缺 → BOOT_1001）；可选键只在给了值时才带。
+
+    ★ ``entityId`` 必须是真实 id：占位符 ``<entity_id>`` 直接拒绝（deploy_plan 里那个要去替换）。
+    ★ ``column_name`` 不传就由平台按 name 生成；要手工 ``ALTER TABLE`` 加物理列时，请显式传
+      ``column_name`` 并在 ALTER 里用同一个列名（否则两边对不上）。物理列的正规路径是 RELEASE 构建。
+    ★ ``data_type`` 必须在权威值域内（``components.udc.entity_constraints.ENTITY_DATA_TYPES``），
+      本地过 ``validate_attribute`` 校验不过就 raise，不把坏 body 发出去。
+    ★ ``name`` 是 Java 标识符，保留字（如 ``orderNo``）会被平台拒 ``UDC_ENTITY_0002``。
+    """
+    import re
+    from components.udc.entity_constraints import (
+        ENTITY_DATA_TYPES, validate_attribute,
+    )
+
+    nm = str(name or "").strip()
+    if not nm:
+        raise ValueError("name 不能为空（属性编码，Java 标识符）")
+    if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", nm):
+        raise ValueError(f"name={nm!r} 不是合法 Java 标识符（字母/下划线开头，只含字母数字下划线）")
+    cap = str(caption or "").strip()
+    if not cap:
+        raise ValueError("caption 不能为空（属性显示名）")
+    eid = str(entity_id if entity_id is not None else "").strip()
+    if eid in ("", "<entity_id>", "entity_id"):
+        raise ValueError(
+            "entity_id 必须是实体 create 返回的 data.content（真实 id，可为负）；"
+            f"收到 {entity_id!r}——占位符 <entity_id> 请先替换成真实 id")
+    dt = str(data_type or "").strip()
+    if not dt:
+        raise ValueError("data_type 必填（缺 → 平台 BOOT_1001）；值域见 ENTITY_DATA_TYPES")
+    if dt.upper() in ENTITY_DATA_TYPES:
+        dt = dt.upper()
+    elif dt not in ENTITY_DATA_TYPES:
+        raise ValueError(f"data_type={dt!r} 不在权威值域（ENTITY_DATA_TYPES）")
+
+    body: dict[str, Any] = {
+        "appId": _to_app_id(str(application_id)), "entityId": eid,
+        "name": nm, "caption": cap, "dataType": dt,
+    }
+    values = {"orderNo": order_no, "columnName": column_name, "notNull": not_null,
+              "maxLength": max_length, "minLength": min_length, "decimalDigits": decimal_digits,
+              "searchable": searchable, "uniqueness": uniqueness, "multiSelect": multi_select,
+              "relationType": relation_type, "relationApp": relation_app,
+              "relationEntity": relation_entity, "description": description}
+    for k, v in values.items():
+        if v is not None:
+            body[k] = v
+    if extra is not None:
+        if not isinstance(extra, dict):
+            raise ValueError("extra 必须是 dict（键 → 值）")
+        bad = sorted(set(extra) - _ATTR_EXTRA_ALLOWED)
+        if bad:
+            raise ValueError(f"extra 含无 DTO 字段证据的键：{bad}（允许：{sorted(_ATTR_EXTRA_ALLOWED)}）")
+        clash = sorted(set(extra) & set(body))
+        if clash:
+            raise ValueError(f"extra 与已给字段冲突：{clash}")
+        body.update(extra)
+    errs = validate_attribute(body)
+    if errs:
+        raise ValueError("属性 body 过不了本地校验：\n  - " + "\n  - ".join(errs))
+    return body
+
+
 def _to_app_id(application_id: str) -> int:
     """app name(如 app9000000000000000001) → 数字 appId(3289082814923688017)。
 
@@ -220,6 +316,28 @@ def build_deployment_plan(application_id: str, entity_name: str, caption: str,
                            "actionType": "NORMAL", "orderNo": 1}],
         }]
 
+    # ---- 属性 step body：单属性给单对象（能直接喂 udc_write），多属性才给逐条模板列表 ----
+    if len(attr_bodies) == 1:
+        attr_step_body = attr_bodies[0]
+        attr_step_note = ("body 是单个属性对象（端点收单个 AttributeDto，数组 → BOOT_3002）——"
+                          "可直接 udc_write('udc.entity.attribute.create', application_id, body=…)，"
+                          "或先用 entity_attribute_body 组装；★entityId 占位符 <entity_id> 必须替换成"
+                          "建实体返回的 data.content（真实数字，可为负）")
+    else:
+        attr_step_body = attr_bodies
+        attr_step_note = ("body 是逐条模板列表（%d 条）：端点收单个 AttributeDto，数组整体 POST 报 "
+                          "BOOT_3002「Failed to deserialize ... to type AttributeDto」——"
+                          "宿主必须逐条循环，每条单独 udc_write('udc.entity.attribute.create', "
+                          "application_id, body=<该条>)；★entityId 占位符 <entity_id> 必须替换成建实体"
+                          "返回的 data.content；每条带 appId(数字 Long)+entityId+name+caption+dataType；"
+                          "dataType 缺报 BOOT_1001；语义键（multiSelect/relationType/relationApp/"
+                          "relationEntity/uniqueness）仅输入提供时携带" % len(attr_bodies))
+        unknowns.append(
+            f"attribute step 含 {len(attr_bodies)} 条：body 是逐条模板列表，必须逐条 "
+            "udc_write(operation='udc.entity.attribute.create', body=<单条>)，不可整体 POST")
+    if any(b.get("entityId") == entity_id_placeholder for b in attr_bodies):
+        unknowns.append("attribute step 的 entityId 还是占位符 <entity_id>：执行前替换成实体 create 返回的 data.content")
+
     plan = DeploymentPlan(
         application_id=application_id, entity_name=entity_name, stereotype=stereotype,
         steps=[
@@ -234,13 +352,9 @@ def build_deployment_plan(application_id: str, entity_name: str, caption: str,
                 note="bill 单据族完整形态（features 照已建 bill 实体）；entityNature/stereotype 缺会报 UDC_ENTITY_0010/BOOT_1001"),
             DeploymentStep(
                 op="udc.entity.attribute.create", method="POST", path="/service/udc/entity/attribute",
-                body=attr_bodies,
+                body=attr_step_body,
                 verify="GET /service/udc/entity/attribute/select-all-by-entity-id/{entityId}",
-                note="body 是逐条列表（宿主循环，逐个 POST 单对象）——数组包装一次性 POST 报 BOOT_3002 "
-                     "「Failed to deserialize ... to type AttributeDto」；"
-                     "每条带 appId(数字 Long)+entityId(建实体返回后替换 <entity_id> 占位符)+name+caption+dataType；"
-                     "dataType 缺报 BOOT_1001；platform auto 补单据族系统属性。"
-                     "语义键（multiSelect/relationType/relationApp/relationEntity/uniqueness）仅输入提供时携带"),
+                note=attr_step_note),
             DeploymentStep(
                 op="udc.page.create", method="POST", path="/service/udc/page-info/base-info/create",
                 body=page_bodies,
@@ -285,4 +399,5 @@ def build_deployment_plan(application_id: str, entity_name: str, caption: str,
 
 
 __all__ = ["DeploymentPlan", "DeploymentStep", "build_deployment_plan", "infer_datatype",
+           "build_entity_attribute_body",
            "STEREO_TYPES", "DATATYPES", "DEPLOY_TYPES", "PROJECT_TYPES", "TERMINAL_TYPES", "SCHEMA_ID"]

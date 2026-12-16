@@ -1357,6 +1357,7 @@ class UdcOperationRegistry:
         # 指向不存在契约的条目在加载期直接 raise（不再 if op_id in contracts 静默跳过）。
         _apply_mapping(contracts, {
             "udc.index.create": "index_body",
+            "udc.entity.attribute.create": "entity_attribute_body",
             "udc.enum.create": "enum_body",
             "udc.enum.item.create": "enum_item_body",
             "udc.enum.category.create": "enum_category_body",

@@ -29,6 +29,7 @@ SAMPLES = {
     "attribute_set_field_body": (("1", "9", "fieldDemo", "字段"), {}),
     "app_dependency_body": (("1", "demo-dep", "被依赖应用", "5.3.98"), {}),
     "dto_body": ((1, "dto", "dtoDemo", [{"name": "a", "caption": "A", "dataType": "STRING"}]), {}),
+    "entity_attribute_body": (("1", "5", "attrDemo", "演示属性", "STRING"), {}),
     "enum_body": ((1, "枚举", "SmokeEnum"), {}),
     "enum_category_body": ((1, "SmokeCat"), {}),
     "enum_item_body": ((1, 2, "项", "ONE", "ONE", 1), {}),

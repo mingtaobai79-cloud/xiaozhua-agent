@@ -53,6 +53,7 @@ DOMAIN_OF = {
     "generate_from_requirement": ("跨模块", False, "自然语言 → 实体模型"),
     "live_probe": ("跨模块", False, "活体只读探测（默认离线 BLOCKED）"),
     "deploy_plan": ("entity", False, "建实体四步部署方案（出 body）"),
+    "entity_attribute_body": ("entity", False, "单个实体属性 create body（单对象，配 udc_write 用）"),
     "capability_index": ("跨模块", False, "九大域能力总索引"),
     "spi_catalog": ("SPI", False, "SPI 扩展点事实目录"),
     "repo_state": ("跨模块", False, "客开仓库只读状态"),

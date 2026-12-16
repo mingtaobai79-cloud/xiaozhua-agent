@@ -3,10 +3,10 @@
 UDC / SPI 平台的操作能力包（MCP）。给 Hermes、Codex、Claude Code 这类宿主用，
 让 AI 以用户身份经平台接口真实操作 —— 建实体、配枚举、发规则、出报文。
 
-**72 个 MCP 工具**，其中平台侧 48 个（**21 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
+**73 个 MCP 工具**，其中平台侧 49 个（**21 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
 本地工具 24 个装上即可用。其余逐项标注状态与阻塞原因（见第 2 节生成的清单）。
 
-Test collection: `3451 tests collected`
+Test collection: `3463 tests collected`
 
 ---
 
@@ -150,13 +150,13 @@ printf '%s\n%s\n' \
 
 > 本表由 `tools/core/delivery/gen_tool_table.py` 从 `docs/delivery/tool-status.json` 生成，**不要手改**。
 
-合计 **72** 个工具：平台侧 48 个（其中 **21** 个真机验证过），本地工具 24 个。
+合计 **73** 个工具：平台侧 49 个（其中 **21** 个真机验证过），本地工具 24 个。
 
 | 状态 | 数量 |
 |---|---:|
 | ✅ 已验证 | 45 |
 | ◐ 部分验证 | 4 |
-| ⚠ 未验证 | 16 |
+| ⚠ 未验证 | 17 |
 | 🔒 需授权 | 5 |
 | ❌ 已知不通 | 2 |
 
@@ -190,6 +190,7 @@ printf '%s\n%s\n' \
 | `app_dependency_body` | 写 | — | ✅ 已验证 | udcApplicationDependentApplicationCreateBatchPost；params0 是数组；44→45→44 已闭环 |
 | `app_dependency_remove` | 删 | 是 | ◐ 部分验证 | ⚠ 会真删数据，content=1 即删除成功；只能删自己刚造的行；GraphQL DeleteByIdPost 未跑（只用 REST 批删验过） |
 | `app_deploy_body` | 写 | 是 | 🔒 需授权 | 会触发真实构建并覆盖沙箱态，需用户授权才跑 |
+| `entity_attribute_body` | 写 | — | ⚠ 未验证 | 待真机闭环：entity_attribute_body → udc_write 建→回读→删 尚未跑（审计项） |
 | `excel_template_body` | 写 | — | ❌ 已知不通 | /service/udc/excel/template/create 返回 Spring 404；/udc/excel/template/create 返回 OSS MethodNotAllowed |
 | `excel_template_column` | 写 | — | ❌ 已知不通 | 同上，链路缺失 |
 | `microflow_create_body` | 写 | — | ⚠ 未验证 | 需 UI 点「检查」+ 逐节点看红字，成本高 |
@@ -429,7 +430,7 @@ python -m pytest tests -m "offline and acceptance" -q
 **注意区分两层**：CLI 层是只读的（写操作返回 `DENIED`，规划只能 `dry-run`），
 但 MCP 工具层有真写面（见第 3 节）。任何离线输出都不能被解读为 `LIVE PASS`。
 
-Test collection: `3451 tests collected`。收集数量不等于通过数量。
+Test collection: `3463 tests collected`。收集数量不等于通过数量。
 真机验证记录在 `docs/audit/mcp-*-live-*.md`。
 
 ---

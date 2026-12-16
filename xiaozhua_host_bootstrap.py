@@ -264,6 +264,32 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
             application_id, entity_name, caption or entity_name,
             attributes, stereotype=stereotype, deploy_type=deploy_type)
 
+    def entity_attribute_body(application_id: str, entity_id: Any, name: str, caption: str,
+                              data_type: str, *, order_no: int = None,
+                              column_name: str = None, not_null: bool = None,
+                              max_length: int = None, min_length: int = None,
+                              decimal_digits: int = None, searchable: bool = None,
+                              uniqueness: bool = None, multi_select: bool = None,
+                              relation_type: int = None, relation_app: str = None,
+                              relation_entity: str = None, description: str = None,
+                              extra: dict = None) -> dict[str, Any]:
+        """构造「新增单个实体属性」body → REST POST /service/udc/entity/attribute（**单对象**）。
+
+        然后 udc_write(operation="udc.entity.attribute.create", application_id=…, body=本函数返回值, …)。
+        ★ 端点收单个 AttributeDto：数组整体 POST → BOOT_3002。多属性请逐条调用本工具 + 逐条 udc_write。
+        ★ entityId 必须是实体 create 返回的 data.content（真实 id，可为负）；占位符 <entity_id> 直接拒绝。
+        ★ dataType 必填（缺 → BOOT_1001）；值域见 components.udc.entity_constraints.ENTITY_DATA_TYPES。
+        ★ 物理列正规路径是 RELEASE 构建；要手工 ALTER TABLE 时显式传 column_name，并让 ALTER 用同一列名。
+        """
+        from components.platform_operations.deployment import build_entity_attribute_body
+        return build_entity_attribute_body(
+            application_id, entity_id, name, caption, data_type,
+            order_no=order_no, column_name=column_name, not_null=not_null,
+            max_length=max_length, min_length=min_length, decimal_digits=decimal_digits,
+            searchable=searchable, uniqueness=uniqueness, multi_select=multi_select,
+            relation_type=relation_type, relation_app=relation_app,
+            relation_entity=relation_entity, description=description, extra=extra)
+
     def udc_write(operation: str, application_id: str, body: dict | None = None,
                   *, cdp_port: int = 0, host: str = "", cookie: str = "",
                   confirm: bool = False, verify: bool = True) -> dict[str, Any]:
@@ -1205,10 +1231,14 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
                 "contracts_count": 28, "write_surface": 6,
                 "facts": "core/facts/udc/entity/（12 份）",
                 "contracts": "docs/operation-contracts/udc/entity/",
-                "tools": ["xiaozhua_deploy_plan", "xiaozhua_index_body",
-                          "xiaozhua_dto_body", "xiaozhua_refer_config_body"],
+                "tools": ["xiaozhua_deploy_plan", "xiaozhua_entity_attribute_body",
+                          "xiaozhua_index_body", "xiaozhua_dto_body",
+                          "xiaozhua_refer_config_body"],
                 "status": "PARTIAL",
                 "note": "deploy_plan 已给 entity/attribute/page/deploy 四步 body；"
+                        "★新增实体属性写链：xiaozhua_entity_attribute_body 组装单个属性 body → "
+                        "xiaozhua_udc_write(operation='udc.entity.attribute.create') 发送并自动回读"
+                        "（单对象，别发数组）；物理列由 RELEASE 构建落库；"
                         "参照/事件/索引三 tab 已有写面事实",
             },
             "setting": {
@@ -2055,6 +2085,7 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
         "live_probe": live_probe,
 
         "deploy_plan": deploy_plan,
+        "entity_attribute_body": entity_attribute_body,
         "udc_contract_search": udc_contract_search,
         "udc_write": udc_write,
         "logs_search": logs_search,

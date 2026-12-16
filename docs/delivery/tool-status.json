@@ -314,6 +314,15 @@
       "note": "生成部署方案 body（readonly_plan=True），不提交"
     },
     {
+      "key": "entity_attribute_body",
+      "kind": "write",
+      "write": true,
+      "auth": false,
+      "status": "UNVERIFIED",
+      "note": "单个实体属性 create body（单对象）→ udc_write('udc.entity.attribute.create')；端点/post/字段对齐 R2/R6 LIVE",
+      "blocker": "待真机闭环：entity_attribute_body → udc_write 建→回读→删 尚未跑（审计项）"
+    },
+    {
       "key": "excel_template_body",
       "kind": "write",
       "write": true,

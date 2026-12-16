@@ -110,6 +110,37 @@ body    = {                          # ⚠️ 单对象，非数组
 
 ---
 
+## 10. 加实体属性 → 物理列：两步链路与边界（2026-12-16 补，来自 Claude Code 终端实测）
+
+某个会话用「`xiaozhua_capability_index` → `xiaozhua_deploy_plan` → 手搓 REST → pymysql ALTER TABLE」
+给一个已有实体加了 12 条属性，暴露小爪链路三处断点；链路已补齐，口径固定如下。
+
+### 10.1 正规两步链路
+
+1. **设计态属性（走小爪）**：`xiaozhua_entity_attribute_body(app_id, entity_id, name, caption, data_type, …)`
+   组装**单对象** body → `xiaozhua_udc_write(operation="udc.entity.attribute.create", application_id=…, body=…, confirm=True)`
+   发送；契约自带回读 `GET /service/udc/entity/attribute/select-all-by-entity-id/{entityId}`。
+   多属性 = **逐条**调用本工具 + 逐条 `udc_write`（数组整体 POST → `BOOT_3002`）。
+   `entityId` 必须是实体 create 返回的 `data.content`（真实 id，可为负），占位符 `<entity_id>` 会被拒。
+2. **物理列（走 RELEASE 构建）**：属性只是设计态元数据；物理列在 RELEASE 构建后落应用自身库
+   （`{app}_test2` / `{app}_uat`，见 §6）。
+3. **手工 `ALTER TABLE` 只是应急**：绕过构建直接加列能立刻看到列，但不改元数据/不随设计稿走；
+   若真要用，`entity_attribute_body(..., column_name="<列名>")` 显式给出与 `ALTER` 一致的列名
+   （缺省由平台按 `name` 生成，两边容易对不上）。列类型要与 `dataType` 对齐。
+
+### 10.2 实测踩到的字段（有 LIVE 记录）
+
+- 该会话手搓的 body 除必填五键外还带了 `orderNo`（按已有属性数递增）、`columnName`（下划线列名）、
+  `maxLength`、`useSnapshot:false` 等；平台接受。`entity_attribute_body` 的这些键都已列为可选参数
+  （`order_no` / `column_name` / `max_length` / `not_null` … / `extra` 只放行有 DTO 证据的键）。
+- 该会话读 `deploy_plan` 时拿到的 attribute step body 是**列表**（旧版），且 `entityId` 是占位符
+  `<entity_id>`；直接送 `udc_write` 会 `BOOT_3002`。已改为：单属性 → 单对象 body（可直接送），
+  多属性 → 逐条模板列表 + `unknowns` 明写「逐条 udc_write，不可整体 POST」。
+- `xiaozhua_capability_index("entity")` 的 `tools` 现已含 `xiaozhua_entity_attribute_body`，`note` 写明
+  「`entity_attribute_body` 组装 → `udc_write(operation='udc.entity.attribute.create')`」。
+
+---
+
 ## 溯源索引
 
 | 段 | 在盘来源 |
