@@ -14,20 +14,19 @@ SCAN_ROOTS = ("tests", "tools")
 SUFFIXES = {".py", ".js", ".mjs", ".cjs", ".ts", ".json", ".jsonl", ".md",
             ".yaml", ".yml", ".txt", ".sh", ".html", ".csv"}
 SELF = Path(__file__).resolve()
+# 按仓库相对前缀豁免（不放行任意叫 snapshot/artifacts 的新目录）
+EXEMPT_PREFIXES = ("tools/cdp/snapshot/", "docs/audit/artifacts/")
+EXEMPT_FILES = ("tests/test_deidentification.py",
+                "tests/test_no_real_env_domain_in_live_code.py")
 
 
 def _exempt(path: Path) -> bool:
-    rel = path.resolve().relative_to(ROOT.resolve())
-    parts = rel.parts
-    if "__pycache__" in parts or path.suffix == ".pyc":
+    rel = path.resolve().relative_to(ROOT.resolve()).as_posix()
+    if "__pycache__" in rel.split("/") or rel.endswith(".pyc"):
         return True
-    if "snapshot" in parts or "artifacts" in parts:
+    if rel in EXEMPT_FILES:
         return True
-    if path.name == "test_deidentification.py":
-        return True
-    if path.resolve() == SELF:
-        return True
-    return False
+    return any(rel.startswith(prefix) for prefix in EXEMPT_PREFIXES)
 
 
 def _hits():
@@ -58,3 +57,11 @@ def test_guard_actually_scans_files():
     """防守卫空转：至少要扫到一批文件。"""
     _, scanned = _hits()
     assert scanned > 20, f"守卫只扫到 {scanned} 个文件，路径或后缀过滤可能写错了"
+
+
+def test_exemptions_are_prefix_based_not_any_dir_named_snapshot():
+    """只有登记过的前缀豁免；新出现的 tools/foo/snapshot/ 不自动免检。"""
+    assert _exempt(ROOT / "tools" / "cdp" / "snapshot" / "anything.js") is True
+    assert _exempt(ROOT / "tools" / "foo" / "snapshot" / "leak.js") is False
+    assert _exempt(ROOT / "tests" / "x" / "artifacts" / "leak.json") is False
+    assert _exempt(ROOT / "docs" / "audit" / "artifacts" / "results.jsonl") is True
