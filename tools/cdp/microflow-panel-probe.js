@@ -37,7 +37,10 @@
 'use strict';
 const http = require('http'), net = require('net'), crypto = require('crypto'), fs = require('fs'), path = require('path');
 
-const BASE = 'https://lowcode-test2.changhongit.com';
+/* 目标站点从环境变量 XZ_BASE 读（例：XZ_BASE=https://<tenant-host>）。
+   未配置时 fail-closed：不静默打向任何真实环境，live() 直接返回 BLOCKED / 退出码 2。
+   --self-test 不依赖 BASE，可在无配置环境下运行。 */
+const BASE = (process.env.XZ_BASE || '').replace(/\/+$/, '');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- 最小 CDP 客户端 ---------- */
@@ -531,6 +534,11 @@ function selfTest() {
 
 /* ---------- live ---------- */
 async function live(opts) {
+  if (!BASE) {
+    const msg = { status: 'BLOCKED', reason: '缺 XZ_BASE（目标站点根 URL，如 https://<tenant-host>）；未配置不发起任何请求' };
+    console.error(JSON.stringify(msg));
+    return msg;
+  }
   const t0 = Date.now();
   const audit = { cdpCommands: {}, httpRequests: {}, writes: 0, writeNote: 'no POST/PUT/DELETE issued; never clicks 确定/保存/提交; only Runtime/Page/Network(observe) commands.' };
   const conn = async ws => { const c = await rawWs(ws); const send = c.send; c.send = (m, p) => { audit.cdpCommands[m] = (audit.cdpCommands[m] || 0) + 1; return send(m, p); }; return c; };

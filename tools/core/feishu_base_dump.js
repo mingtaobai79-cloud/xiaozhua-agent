@@ -1,17 +1,25 @@
 // 通过 CDP(9222) 接管已登录的 Debug Edge，抓飞书多维表格：DOM 文本 + 内部 JSON 响应
-const puppeteer = require('D:/software/hermes/node/node_modules/puppeteer');
 const fs = require('fs');
 const path = require('path');
 
 const OUT = 'D:/work/chit/xiaozhua-agent/docs/audit/evidence/feishu-base';
-const TARGET = 'https://changhongit.feishu.cn/base/VJllbmPzqaApOQsAe5xctJc2nXe?table=tblqrIj6UB6kWpGF&view=vewDbKLOB1';
+/* 目标多维表格 URL 从环境变量 XZ_FEISHU_BASE 读（例：XZ_FEISHU_BASE=https://<tenant>.feishu.cn/base/<appToken>?table=<tbl>&view=<view>）。
+   未配置时 fail-closed：不静默打向任何真实租户。 */
+const TARGET = process.env.XZ_FEISHU_BASE || '';
+if (!TARGET) {
+  console.error('缺 XZ_FEISHU_BASE（飞书多维表格 URL）；未配置不发起任何请求');
+  process.exit(2);
+}
+
+const puppeteer = require('D:/software/hermes/node/node_modules/puppeteer');
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9222', defaultViewport: null });
   const pages = await browser.pages();
-  let page = pages.find(p => p.url().includes('VJllbmPzqaApOQsAe5xctJc2nXe'));
-  if (!page) { page = pages.find(p => p.url().includes('feishu.cn')); }
+  const targetPath = (() => { try { return new URL(TARGET).pathname; } catch (e) { return ''; } })();
+  let page = pages.find(p => targetPath && p.url().includes(targetPath));
+  if (!page) { page = pages.find(p => p.url().includes('.feishu.cn')); }
   if (!page) { console.log('NO_PAGE'); process.exit(1); }
   console.log('PAGE:', page.url());
 
