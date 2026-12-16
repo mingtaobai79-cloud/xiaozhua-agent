@@ -28,6 +28,19 @@ if s["ok"]:
     cookie = ta.cookie_header(s["cookies"])       # 传给 udc_write(host=host, cookie=cookie, confirm=True)
 ```
 
+## 真机证据（2026-12-16，@hermes）
+
+`host_for("test2")` 读配置拿到真实 host → `credentials_from_env()` → `acquire_session` → **`ok=True`、`missing=[]`**，
+`Set-Cookie` 三件套齐（`SY_ACCESS_TOKEN` / `TK_EXP` / `SY_UID`），返回体里没有 password，`cookie_header` 可直喂 host+cookie 通道。
+
+## 排障：`host_for` 报「未配置」，但 env 里明明填了
+
+本机有**两层** local config，`core/config_env.py` 先读仓库里的 `config/environments.local.yaml`，
+**再**叠 `~/.xiaozhua/config/environments.local.yaml`（装机副本）——后者会把前者**盖回去**。
+若后者还是占位符（`https://<env>.example.com`）或 `~/.xiaozhua/config` 里那份更旧，`host_for` 就会抛「未配置」。
+处置：两处都填真实 host（都不进 git）；或删掉/更新 `~/.xiaozhua/config/environments.local.yaml` 里过期的 `gateway_base`。
+装机副本被 installer 重装覆盖回占位符的风险见 `docs/audit/KNOWN-ISSUES.md`。
+
 ## 红线
 
 - **账号密码不入仓**：`config/environments*.yaml`、代码、测试、文档都只留占位符或环境变量名

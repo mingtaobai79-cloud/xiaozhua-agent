@@ -45,3 +45,16 @@
   不得升级成 LIVE PASS 式的回读验证。
 - 什么时候修：重试结果回传后，由 implementer 复核契约 `udc.custom_object.delete`（path / body 形状 /
   verification_rules），必要时补 `udc.custom_object.delete_dto_with_attrs`。
+
+
+## 4. 两层 local config 叠加：装机副本 `~/.xiaozhua/config/environments.local.yaml` 会盖回仓库那份
+
+- 现象（2026-12-16）：`core/config_env.load()` 先读 `config/environments.local.yaml`，再深合并
+  `~/.xiaozhua/config/environments.local.yaml`。装机副本是更早的安装遗留（11-24），里面的 `gateway_base`
+  还是占位符，于是把仓库里刚填好的真实 host 盖回去 → `token_auth.host_for(env)` 抛「未配置」。
+- 现状处置：两处都填真实 host（都在 .gitignore / 仓库外，不进 git）；模块逻辑不改。
+- 为什么本轮不修：修 `core/config_env.py` 的优先级（比如「更具体/更近的覆盖更旧/更远的」）会影响所有配置读取方，
+  要有自己的测试与裁决；本轮收尾不动它。
+- 什么时候修：分发/安装链下一次变更时，统一「仓库 local 优先于装机副本」或给 installer 生成带时间戳的副本并在读取时按 mtime 取新；
+  同时给 `config_env` 补一条两层冲突的测试。
+- 相关：`docs/operation-contracts/gateway/token-auth.md` 的排障段。
