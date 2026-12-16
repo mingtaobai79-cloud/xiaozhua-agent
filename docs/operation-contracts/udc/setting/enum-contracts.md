@@ -15,6 +15,7 @@
 | operation_id | GraphQL operation | 方法 | 写 | 落库表 |
 |---|---|---|---|---|
 | `udc.enum.category.create` | `udcEnumCategoryPost` | POST | 是 | `ctp_enum_category` |
+| `udc.enum.category.delete` | `udcEnumCategoryDeletePost` | POST | 是 | `ctp_enum_category`（body `{id}` → content=1；回读 `udcEnumCategorySearch`，2026-12-16 补，待 §19 真机闭环） |
 | `udc.enum.create` | `udcEnumPost` | POST | 是 | `ctp_enum` |
 | `udc.enum.item.create` | `udcEnumItemPost` | POST | 是 | `ctp_enum_item` |
 | `udc.enum.batch_delete` | `udcEnumBatchDeletePost` | POST | 是 | 逻辑删除 `is_delete=1` |

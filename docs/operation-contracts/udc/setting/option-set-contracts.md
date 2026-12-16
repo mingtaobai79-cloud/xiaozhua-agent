@@ -18,6 +18,7 @@
 | operation | 方法 | 路径 | 写 | 落库表 | 状态 |
 |---|---|---|---|---|---|
 | `udc.option_set.category.create` | POST | `graphql?udcUdcEnumCategoryPost` | 是 | `udc_enum_category` | **LIVE PASS** |
+| `udc.option_set.category.delete` | POST | `graphql?udcUdcEnumCategoryDeletePost` | 是 | `udc_enum_category` | 证据：入参只要 `id`、不需 appId（mcp-setting-live-verification.md:86）；回读 `udcUdcEnumCategorySelectCategoryAndEnumPost` categories（2026-12-16 补，待 §19 真机闭环） |
 | `udc.option_set.create` | POST | `graphql?udcUdcEnumPost` | 是 | `udc_enum` | **LIVE PASS** |
 | `udc.option_set.item.create` | POST | `graphql?udcUdcEnumItemPost` | 是 | `udc_enum_item` | **LIVE PASS** |
 | `udc.option_set.category_and_enum` | POST | `graphql?udcUdcEnumCategorySelectCategoryAndEnumPost` | 否 | — | LIVE |

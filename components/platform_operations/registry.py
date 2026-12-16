@@ -309,6 +309,17 @@ class UdcOperationRegistry:
                  "读面：POST 但不写数据；不需 WriteScope"),
             )
 
+        contracts["udc.enum.category.delete"] = UdcOperationContract(
+            "udc.enum.category.delete", "POST", "graphql?udcEnumCategoryDeletePost",
+            "udcEnumCategoryDeletePostInputBody", "SingleResponse<Long>",
+            OperationStatus.OBSERVED, True,
+            [dict(enum_graphql_base, operation="udcEnumCategoryDeletePost")],
+            ("id",),
+            ("删除枚举分类（ctp_enum_category）；body {\"id\": <id>} → content=1（mcp-setting-tools-live-batch1.md:19,86）",
+             "删后回读用 udcEnumCategorySearch（params {appId}，当前 n=2）；空 body 成功码不可信，判据看回读",
+             "写操作：须显式 WriteScope"),
+            )
+
         # ---- 自定义对象域（2026-10-20 加；证据 = core/facts/udc/setting/custom-object/，
         #      GraphQL 探测 + LIVE 创建证实。落库表 udc_data_transfer_object）----
         co_base = {
@@ -378,6 +389,17 @@ class UdcOperationRegistry:
             ("落库 udc_enum_category（不是 ctp_enum_category）",
              "必填：appId/appGuid/name/caption/orderNo",
              "缺 caption 报 BOOT_1001「分类名称 不能为空」",
+             "写操作：须显式 WriteScope"),
+            )
+        contracts["udc.option_set.category.delete"] = UdcOperationContract(
+            "udc.option_set.category.delete", "POST", "graphql?udcUdcEnumCategoryDeletePost",
+            "udcUdcEnumCategoryDeletePostInputBody", "SingleResponse<Long>",
+            OperationStatus.OBSERVED, True,
+            [dict(opt_base, operation="udcUdcEnumCategoryDeletePost")],
+            ("id",),
+            ("删除选项集分类（udc_enum_category）；body {\"id\": \"<id>\"}，**只要 id、不需 appId** → content=1"
+             "（mcp-setting-live-verification.md:86；mcp-setting-tools-live-batch1.md:22）",
+             "删后回读用分类树 udcUdcEnumCategorySelectCategoryAndEnumPost（list_path=categories）；判据看回读",
              "写操作：须显式 WriteScope"),
             )
         contracts["udc.option_set.create"] = UdcOperationContract(
@@ -1460,6 +1482,35 @@ class UdcOperationRegistry:
                     {"field": "name", "from": "request", "value": "$request.name"},
                 ],
                 "expect": "exists",
+            },
+            # §19 读面（2026-12-16 claude 实测）：枚举分类 udcEnumCategorySearch params {appId}（平铺列表，
+            # item 有 id/guid/name/description/orderNo/delete/appId/children）；query 类型名取契约 request_type。
+            "udc.enum.category.delete": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcEnumCategorySearch",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcEnumCategorySearchInputBody) "
+                              "{ data0: udcEnumCategorySearch(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"params": {"appId": "$app_id"}}},
+                },
+                "match": {"field": "id", "from": "request", "value": "$request.id"},
+                "expect": "absent",
+            },
+            # 选项集分类删后 absent：分类树 content.categories[]（list_path=categories）；
+            # 删只传 id、不传 appId，所以 match 用 $request.id。
+            "udc.option_set.category.delete": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcUdcEnumCategorySelectCategoryAndEnumPost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcUdcEnumCategorySelectCategoryAndEnumPostInputBody) "
+                              "{ data0: udcUdcEnumCategorySelectCategoryAndEnumPost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"appId": "$app_id"}},
+                },
+                "list_path": "categories",
+                "match": {"field": "id", "from": "request", "value": "$request.id"},
+                "expect": "absent",
             },
             # 真机样本 §7.1（2026-12-16）：事件回读只有 udcEventGet 有效（单对象，不是列表）；
             # udcEventListPost 行为不稳定（同一 body 有时 BOOT_0000 []、有时 BOOT_3000），不能用。

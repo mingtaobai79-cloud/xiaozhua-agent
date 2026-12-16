@@ -507,3 +507,52 @@ def test_registry_attribute_set_field_create_spec_uses_flat_rest_body():
                        fetch=None, post=_post, application_id=APP)
     assert got["status"] == "VERIFIED" and got["list_len"] == 1
     assert seen == {"attributeSetId": "3682942194991053231"}, "占位符 $request.entityId 要从 params0 解出"
+
+
+# ---------------------------------------------------------------- §19 分类两域删除契约
+def test_registry_category_delete_contracts_and_absent_readbacks():
+    reg = UdcOperationRegistry.default().all()
+    ec = reg["udc.enum.category.delete"]
+    assert ec.write is True and ec.path == "graphql?udcEnumCategoryDeletePost"
+    assert ec.required_inputs == ("id",)
+    assert ec.readback["path"].endswith("udcEnumCategorySearch")
+    assert ec.readback["body"]["variables"]["params0"] == {"params": {"appId": "$app_id"}}
+    assert "udcEnumCategorySearchInputBody" in ec.readback["body"]["query"]
+    assert ec.readback["match"] == {"field": "id", "from": "request", "value": "$request.id"}
+    assert ec.readback["expect"] == "absent"
+
+    oc = reg["udc.option_set.category.delete"]
+    assert oc.write is True and oc.path == "graphql?udcUdcEnumCategoryDeletePost"
+    assert oc.required_inputs == ("id",)
+    assert oc.readback["list_path"] == "categories"
+    assert oc.readback["body"]["variables"]["params0"] == {"appId": "$app_id"}
+    assert oc.readback["match"] == {"field": "id", "from": "request", "value": "$request.id"}
+
+
+def test_category_delete_absent_readbacks_against_sample_shapes():
+    reg = UdcOperationRegistry.default().all()
+    # 枚举分类：平铺列表（claude §19：n=2，item 含 id/name(i18n)/delete/children）
+    cats = [{"id": "111", "name": "{\"zh\":\"默认分类\"}", "delete": False, "children": []},
+            {"id": "222", "name": "{\"zh\":\"审计分类\"}", "delete": False, "children": []}]
+    after_del = [c for c in cats if c["id"] != "222"]   # 删后 n=1（111 还在）
+    got = run_readback(reg["udc.enum.category.delete"], response_body=_gql(1),
+                       request_body={"query": "m", "variables": {"params0": {"id": "222"}}},
+                       fetch=None, post=lambda p, b: _gql(after_del), application_id=APP)
+    assert got["status"] == "VERIFIED" and got["present"] is False and got["list_len"] == 1
+    got2 = run_readback(reg["udc.enum.category.delete"], response_body=_gql(0),
+                        request_body={"query": "m", "variables": {"params0": {"id": "222"}}},
+                        fetch=None, post=lambda p, b: _gql(cats), application_id=APP)
+    assert got2["status"] == "MISMATCH"
+    # 选项集分类：树 content.categories[]（list_path=categories）
+    tree = {"validate": True, "enums": None, "categories": [
+        {"id": "900", "name": "默认分组", "parentId": "", "enums": None}]}
+    got3 = run_readback(reg["udc.option_set.category.delete"], response_body=_gql(1),
+                        request_body={"query": "m", "variables": {"params0": {"id": "777"}}},
+                        fetch=None, post=lambda p, b: _gql(tree), application_id=APP)
+    assert got3["status"] == "VERIFIED" and got3["present"] is False and got3["list_len"] == 1
+    tree2 = {"validate": True, "enums": None, "categories": [
+        {"id": "900", "name": "默认分组"}, {"id": "777", "name": "审计分类"}]}
+    got4 = run_readback(reg["udc.option_set.category.delete"], response_body=_gql(0),
+                        request_body={"query": "m", "variables": {"params0": {"id": "777"}}},
+                        fetch=None, post=lambda p, b: _gql(tree2), application_id=APP)
+    assert got4["status"] == "MISMATCH"
