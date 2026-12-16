@@ -141,7 +141,9 @@ def test_duplicate_registrations_recorded_not_fixed():
     assert len(by_path) >= 123, (
         "registry.py 现在只有 %d 条不同路径（基线 123 条——减少说明契约被删）" % len(by_path))
     assert total >= 129, "registry.py 现在只有 %d 条契约（基线 129 条——减少说明契约被删）" % total
-    assert len(dup) == 6, "重复注册的路径现在是 %d 条（入口写 6 条）" % len(dup)
+    # 2026-12-16：第 7 条是 udc/microflow/create（udc.microflow.create 与
+    # udc.entity.rule.publish 同路由不同 DTO 类型，合法共用；见本域 README §五）
+    assert len(dup) == 7, "重复注册的路径现在是 %d 条（入口写 7 条）" % len(dup)
 
     # 本域这两条必须在重复集里
     for path in ("udc-runtime/app-log/datalog/list-by-dataid/{dataId}",
