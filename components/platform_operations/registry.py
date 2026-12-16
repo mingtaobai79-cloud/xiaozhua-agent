@@ -1141,7 +1141,11 @@ class UdcOperationRegistry:
             "udc.parameter.create": "parameter_body",
             "udc.excel.template.create": "excel_template_body",
             "udc.app.dependency.add": "app_dependency_body",
-            "udc.deploy.normal": "app_deploy_body",
+            # udc.deploy.normal 不绑 app_deploy_body：那条契约是 REST
+            # udc/runtime/deploy-normal，body 必须包成 {"deployDto": {...}}；
+            # app_deploy_body 产出的是 GraphQL 信封（params0.deployDto），对应
+            # udc.deploy.deploy_normal。绑在这条上是错的（证据：registry.py
+            # deploy_normal_evidence 的 @MultiRequestBody 说明 + build_deploy_normal）。
             "udc.entity.rule.publish": "entity_rule_body",
             "udc.microflow.create": "microflow_create_body",
             "udc.refer.config.create": "refer_config_body",
@@ -1156,6 +1160,10 @@ class UdcOperationRegistry:
         }.items():
             if op_id in contracts:
                 contracts[op_id] = replace(contracts[op_id], body_builder=builder)
+        # 输出形状：返回 {"operation","body"} 信封的构造器（其余默认 raw）。
+        for op_id in ("udc.deploy.deploy_normal",):
+            if op_id in contracts:
+                contracts[op_id] = replace(contracts[op_id], builder_output="envelope")
         return cls(contracts)
 
     def get(self, operation_id):

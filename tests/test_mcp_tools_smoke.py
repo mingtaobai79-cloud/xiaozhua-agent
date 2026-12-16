@@ -95,10 +95,10 @@ CASES = {
     "app_dependency_body": ({"app_id": APP, "dep_app_name": "xiaozhua-notice",
                              "dep_app_caption": "公告应用",
                              "dep_app_version": "5.3.98"},
-                            ("op", "body", "dependentAppType")),
+                            ("operation", "body", "dependentAppType")),
     "app_dependency_remove": ({"row_id": "123456789"},
                               ("mode", "op", "body")),
-    "app_deploy_body": ({"app_id": APP}, ("op", "body", "isWrite")),
+    "app_deploy_body": ({"app_id": APP}, ("operation", "body", "isWrite")),
     "app_version_list": ({"app_name": "demo" + APP}, ("url", "body")),
     "app_build_info": ({"app_id": APP}, ("query", "variables")),
 

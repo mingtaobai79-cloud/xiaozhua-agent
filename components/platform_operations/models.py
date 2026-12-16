@@ -43,6 +43,11 @@ class UdcOperationContract:
     readback: Mapping[str, Any] | None = None
     # 组装入口：产出这条契约 body 的 MCP 工具名（空 = 没有专用构造器，按 DTO 手拼）
     body_builder: str = ""
+    # 组装入口的输出形状：
+    #   "raw"      → 工具直接返回真 payload（大多数构造器）
+    #   "envelope" → 工具返回 {"operation": <op_id>, "body": <真 payload>, ...}；
+    #                udc_write 入口统一解包，operation 不一致一律 DENIED
+    builder_output: str = "raw"
 
     @property
     def http_method(self):

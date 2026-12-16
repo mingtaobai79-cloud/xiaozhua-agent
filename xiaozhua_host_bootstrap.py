@@ -273,6 +273,16 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
         if not path.startswith("/service/"):
             path = ("/service" + path) if path.startswith("/udc/") else "/service/udc/" + path
         payload = body if body is not None else {}
+        # 统一信封：{"operation": "<op_id>", "body": <真 payload>}。只有这一种形状；
+        # 信封声明的 operation 与入参不一致 → fail-closed 拒绝，不替调用方选。
+        if (isinstance(payload, dict) and "operation" in payload
+                and isinstance(payload.get("body"), dict)):
+            declared = str(payload.get("operation") or "")
+            if declared != operation:
+                return {"status": "DENIED",
+                        "reason": (f"信封 operation={declared!r} 与入参 "
+                                   f"operation={operation!r} 不一致，拒绝发送")}
+            payload = payload["body"]
         if cdp_port:
             from components.platform_operations.verify import run_readback
             from components.platform_operations.write_executor import WriteExecutor
@@ -1421,7 +1431,7 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
         if dependent_app_type == "FRONTEND":
             missing = [f for f in FRONTEND_EXTRA_FIELDS if f not in row]
         return {
-            "op": "udcApplicationDependentApplicationCreateBatchPost",
+            "operation": "udc.dependency.create_batch",
             "body": body,
             "dependentAppType": dependent_app_type,
             "missingFrontendFields": missing,
@@ -1496,7 +1506,7 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
         from components.udc.application.app_inner_ops import build_deploy_normal
         b = build_deploy_normal(app_id, project_type=project_type,
                                 terminal_type=terminal_type, deploy_type=deploy_type)
-        return {"op": "udcRuntimeDeployNormalPost", "body": b,
+        return {"operation": "udc.deploy.deploy_normal", "body": b,
                 "isWrite": True,
                 "note": "声明成 query 实为写；会覆盖沙箱态，不要当读面重放",
                 "buildInfoOp": "udcSandboxBuildInfoAppGet（别名用 path: 不是 body:）"}
