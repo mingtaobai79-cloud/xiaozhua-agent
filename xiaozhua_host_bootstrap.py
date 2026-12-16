@@ -296,7 +296,9 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
                 if verify and ok:
                     verification = run_readback(
                         contract, response_body=resp, request_body=payload,
-                        fetch=lambda q: (pf.get(q) or {}).get("json") or {})
+                        fetch=lambda q: (pf.get(q) or {}).get("json") or {},
+                        post=lambda q, b: (pf.post(q, b) or {}).get("json") or {},
+                        application_id=application_id)
             finally:
                 pf.close()
             return {"status": "LIVE_ATTEMPTED" if ok else "FAILED", "operation": operation,

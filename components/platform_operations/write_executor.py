@@ -110,6 +110,27 @@ class WriteExecutor:
         except Exception:
             return {"raw": raw[:800]}
 
+    def read_post(self, path: str, body: Any) -> Any:
+        """POST 列表回读（只读语义，如 ``/udc/udc-enum/list {appId}``）。
+
+        与 ``read`` 同样只受 allow_network 闸约束、不进 scope 写配额；只给回读规格
+        method=POST 的契约用。
+        """
+        if not self.allow_network:
+            raise PermissionError("allow_network=False，拒绝任何网络请求")
+        url = f"{self.base_url}{path}"
+        data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(url, data=data, headers=self.headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                raw = r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            raw = e.read().decode("utf-8", "replace")
+        try:
+            return json.loads(raw)
+        except Exception:
+            return {"raw": raw[:800]}
+
     # ---------------------------------------------------------------- 业务信封
     @staticmethod
     def _envelope(body: Any) -> tuple[bool, str | None, Any, str | None]:
