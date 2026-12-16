@@ -605,7 +605,7 @@
       "auth": true,
       "status": "PARTIAL",
       "note": "执行已登记写契约，并自带写后回读校验",
-      "blocker": "cdp 与 host+cookie 两条通道均已真机闭环（create/delete 自动回读 VERIFIED）；53 条写契约中只有 6 条登记了回读规格，其余只能 SKIPPED"
+      "blocker": "cdp 与 host+cookie 两条通道均已真机闭环（create/delete 自动回读 VERIFIED）；60 条写契约中只有 5 条登记了回读规格（列表面 POST 回读引擎已扩，缺真机样本暂未补规格），其余只能 SKIPPED"
     }
   ]
 }
