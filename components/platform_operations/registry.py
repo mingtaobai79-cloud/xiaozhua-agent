@@ -1204,6 +1204,30 @@ class UdcOperationRegistry:
                                 "仓库内没有这条 op 的 LIVE 请求/响应样本",
                                 "planner 按 refer_config 的 id 是否为空在 Create/Update 间选一条（planner.py:180）"),
         )
+        contracts["udc.event.delete"] = UdcOperationContract(
+            "udc.event.delete", "POST", "graphql?udcEventDeletePost",
+            "udcEventDeletePostInputBody {appId, id}",
+            "GraphQL data.<op>.data.content = 1", OperationStatus.OBSERVED, True,
+            [{"source": "core/facts/udc/entity/refer-event-index-tabs.md:13", "evidence_level": "LIVE"},
+             {"source": "docs/audit/mcp-tools-live-batch2.md:16", "evidence_level": "LIVE"}],
+            verification_rules=("LIVE 2026-11-11：udcEventDeletePost 对 event_body 建成的事件返回 content=1"
+                                "（docs/audit/mcp-tools-live-batch2.md:16）",
+                                "body {appId,id} 为 GraphQL mutation 入参（refer-event-index-tabs.md:13）",
+                                "删除前先建→回读存在；删后回读面 udcEventListPost {params:{appId}} 应查不到该 id"),
+        )
+        contracts["udc.refer.config.delete"] = UdcOperationContract(
+            "udc.refer.config.delete", "POST", "/service/udc/refer-config/delete-by-group-id",
+            '{"groupId": "<参照分组 id>"}（REST 顶层对象）',
+            "SingleResponse（未单独取证 content 形态）", OperationStatus.OBSERVED, True,
+            [{"source": "core/facts/udc/entity/refer-event-index-tabs.md:159", "evidence_level": "LIVE"},
+             {"source": "docs/audit/mcp-tools-live-batch2.md:17", "evidence_level": "LIVE"}],
+            verification_rules=("按分组删成员：refer_config_body 建出的 groupId → POST "
+                                "/service/udc/refer-config/delete-by-group-id body {\"groupId\": …}"
+                                "（refer-event-index-tabs.md:159）；删除连带删成员，再逐条删会报 BOOT_4002 属正常",
+                                "GraphQL 面 udcReferConfigDeleteByGroupIdPost 在 2026-11-11 真机返回 content=1、"
+                                "再删 content=0（mcp-tools-live-batch2.md:17）；本契约登记的是有 body 形状证据的 REST 面",
+                                "删后回读面 udcReferConfigGroupListPost variables.params0={params:{appId}} 应查不到该 groupId"),
+        )
         contracts["udc.filter.plan.create"] = UdcOperationContract(
             "udc.filter.plan.create", "POST", "/service/udc/udc-runtime/filter-plan/create-new",
             "filter_plan_body 产物 {appName,drivenEntity,caption,sourceId,pageId,pageUrl,pageUrlType,planType,"

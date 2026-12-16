@@ -82,3 +82,18 @@ def test_legacy_deploy_rest_contract_no_longer_claims_the_graphql_builder():
     assert reg["udc.deploy.normal"].body_builder == ""
     assert reg["udc.deploy.deploy_normal"].body_builder == "app_deploy_body"
     assert reg["udc.deploy.deploy_normal"].builder_output == "envelope"
+
+
+def test_delete_contracts_for_event_and_refer_config_exist():
+    """事件/参照配置的删除写契约：没它们，写闭环的「删→回读不在」做不到（claude 因此 BLOCKED）。"""
+    from xiaozhua_host_bootstrap import udc_write_path
+    reg = UdcOperationRegistry.default().all()
+    ev = reg["udc.event.delete"]
+    assert ev.write is True and ev.path.endswith("udcEventDeletePost")
+    assert udc_write_path(ev.path) == "/service/udc/graphql?udcEventDeletePost"
+    rf = reg["udc.refer.config.delete"]
+    assert rf.write is True
+    assert rf.path == "/service/udc/refer-config/delete-by-group-id"
+    assert udc_write_path(rf.path) == "/service/udc/refer-config/delete-by-group-id"
+    # 两条都不挂 body_builder（没有专用删除构造器）
+    assert ev.body_builder == "" and rf.body_builder == ""
