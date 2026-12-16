@@ -344,6 +344,9 @@ class UdcOperationRegistry:
             ("appId", "id"),
             ("删除自定义对象；返回 content = 实际删除条数",
              "★ 缺 id 时平台仍返回 BOOT_0000 但 content=0 —— 成功码不代表删掉了，必须回读",
+             "★ content 不可信（双向，2026-12-16 实测）：同一 {appId,id} body 连发 3 次均 "
+             "BOOT_0000 / content=0，但 DB 直读 udc_data_transfer_object 该 id 已不存在 → "
+             "content=0 可能是假阴性（行已删）；本域无查询 operation，判据只能是 DB 直读",
              "★ 无批量删除 operation（探测 40+ 候选全 FieldUndefined）",
              "写操作：须显式 WriteScope"),
             )

@@ -138,14 +138,19 @@ def acquire_session(host: str, login_name: str, password: str, *, timeout: float
     cookies = parse_set_cookie(cookie_headers)
     picked = {k: cookies[k] for k in COOKIE_NAMES if k in cookies}
     missing = [k for k in COOKIE_NAMES if k not in picked]
-    ok = status == 200 and (code in ("BOOT_0000", None)) and not missing
+    json_ok = isinstance(body, dict) and bool(body)
+    ok = status == 200 and code == "BOOT_0000" and json_ok and not missing
     out: dict[str, Any] = {
         "ok": ok, "path": path, "http": status, "code": code,
         "cookies": picked, "missing": missing,
     }
     if not ok:
-        out["reason"] = ("登录未成功：三件套 cookie 不齐 " + ",".join(missing)) if missing else \
-                        f"登录未成功：http={status} code={code}"
+        if missing:
+            out["reason"] = "登录未成功：三件套 cookie 不齐 " + ",".join(missing)
+        elif not json_ok:
+            out["reason"] = f"登录未成功：响应不是 JSON 对象（http={status}）"
+        else:
+            out["reason"] = f"登录未成功：http={status} code={code}"
     return out
 
 

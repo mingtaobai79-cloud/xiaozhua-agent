@@ -109,3 +109,23 @@ def test_host_for_reads_config_and_rejects_placeholders(monkeypatch):
     monkeypatch.setattr(config_env, "env", lambda name: {})
     with pytest.raises(ValueError):
         ta.host_for("missing")
+
+
+def test_non_json_body_with_cookies_is_not_ok():
+    """200 + 三件套 cookie 但正文非 JSON（或空）-> 不 ok（不能把 code=None 当成功）。"""
+    def transport(url, payload, timeout):
+        hdrs = _headers([("Set-Cookie", f"{c}=v; Path=/" ) for c in ta.COOKIE_NAMES])
+        return 200, hdrs, "<html>gateway login page</html>"
+
+    got = ta.acquire_session("https://h.example.net", "u", "p", transport=transport)
+    assert got["ok"] is False and "JSON" in got["reason"]
+    assert got["cookies"] and got["missing"] == []
+
+
+def test_empty_body_is_not_ok():
+    def transport(url, payload, timeout):
+        hdrs = _headers([("Set-Cookie", f"{c}=v; Path=/") for c in ta.COOKIE_NAMES])
+        return 200, hdrs, ""
+
+    got = ta.acquire_session("https://h.example.net", "u", "p", transport=transport)
+    assert got["ok"] is False

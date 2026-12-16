@@ -28,24 +28,18 @@
   返回单对象 + 必填 `appGuid`，同步 `test_metadata_artifacts.py` 与 `test_mcp_tools_smoke.py` 的断言，再真机闭环。
 - 相关契约：`udc.custom_object.create`（`registry.py` 的 `body_builder="dto_body"`）。
 
-## 3. `udc.custom_object.delete` 对已存在的 DTO 返回 `BOOT_0000` 但 `content=0`
+## 3. `udc.custom_object.delete` 的 `content` 不可信（双向）——已定论，无残留
 
-- 现象（2026-12-16 真机，样本 §7.3）：对 `udc_data_transfer_object` 里刚建成的一条 DTO，
-  发 `{"appId": "<test-app>", "id": "<dto-id>"}`（字符串 id，与
-  `components/udc/setting/custom_object_constraints.py:98-105` 的 builder 和契约规则一致）
-  → `BOOT_0000` 但 `content=0`，记录仍在（疑似残留 1 条，待重删确认）。
-- 契约说法：`udc.custom_object.delete` 的 `verification_rules` 写的是「缺 id 时 `content=0`」，
-  本次 id 并不缺，所以不是那条已知坑。
-- 待查方向（都未验证，不许当结论）：`id` 是否要数字；是否只需 `id`；是否应走
-  `udcDataTransferObjectDeleteDtoWithAttrsPost`（`graphql_write_ops.py:188`，
-  `FUNCTION-MAP.md:109` 映射 `deleteDtoWithAttrsAndRefDtos`）；创建时走的 `source=5` 是否影响删除。
-- 为什么本轮不修：需要再发写请求试探，且该域**无查询 operation**（`custom-object/create.md` R-E7 #1），
-  删没删掉只能看 `content` 或 DB 直读；本轮由审计方按授权限量重试，结果出来再定契约怎么改。
-- 读面限制：若重试得到 `content=1`，只能写「`content=1` 已删，DB 级回读未做（本域无查询面）」，
-  不得升级成 LIVE PASS 式的回读验证。
-- 什么时候修：重试结果回传后，由 implementer 复核契约 `udc.custom_object.delete`（path / body 形状 /
-  verification_rules），必要时补 `udc.custom_object.delete_dto_with_attrs`。
-
+- 经过（2026-12-16 真机，样本 §7.3/§8.1/§9）：对 `udc_data_transfer_object` 里刚建成的一条 DTO，
+  发 `{"appId": "<test-app>", "id": "<dto-id>"}`（字符串 id，与 `custom_object_constraints.py:98-105` 一致，
+  与 2026-10-21 逐个删掉 223 行的旧成功脚本同形状同 query）连发 3 次（原样 / 数字 id / 只传 id），
+  全部 `BOOT_0000` + `content=0`；随后 DB 只读 `udc_test2.udc_data_transfer_object` 查该 id **ROWS 0**、
+  `name LIKE 'xzhAudit%'` 0 行、该应用 `udc_event` 0 行 → **行确实已删、无残留**。
+- 结论：`content=0` 是**假阴性**（行删了但 content 报 0）；“被逻辑删除事件引用挡着”的假设被否证。
+- 契约已订正：`udc.custom_object.delete` 的 `verification_rules` 补了一条「content 不可信（双向）：
+  content=0 不能判没删掉，content=1 也不能单独判成功；本域无查询 operation，判据只能是 DB 直读」。
+  path / body 形状未改（与旧成功脚本一致），未登记 `udcDataTransferObjectDeleteDtoWithAttrsPost`。
+- 读面限制不变：该域无查询 operation（`custom-object/create.md` R-E7 #1）。
 
 ## 4. 两层 local config 叠加：装机副本 `~/.xiaozhua/config/environments.local.yaml` 会盖回仓库那份
 
