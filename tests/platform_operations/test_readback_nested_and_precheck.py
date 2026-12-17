@@ -591,3 +591,98 @@ def test_option_set_category_create_uses_id_and_plain_name():
                         request_body={"query": "m", "variables": {"params0": {"name": "别的"}}},
                         fetch=None, post=lambda p, b: _gql(tree), application_id=APP)
     assert got2["status"] == "MISMATCH"
+
+
+# ---------------------------------------------------------------- §20/§21/§22 五条规格
+def test_registry_event_data_create_spec_copies_event_get_object_shape():
+    reg = UdcOperationRegistry.default().all()
+    spec = reg["udc.event.data.create"].readback
+    assert spec["kind"] == "object" and spec["path"].endswith("udcEventGet")
+    assert spec["body"]["variables"]["params0"] == {"appId": "$app_id", "id": "$content"}
+    assert [c["field"] for c in spec["match"]] == ["id", "name"]
+    got = run_readback(reg["udc.event.data.create"], response_body=_gql("5866196697191526035"),
+                       request_body={"query": "m", "variables": {"params0": {
+                           "name": "xzhAuditEvData103141", "source": "MICRO_FLOW"}}},
+                       fetch=None, post=lambda p, b: _gql({"id": "5866196697191526035",
+                                                           "name": "xzhAuditEvData103141"}),
+                       application_id=APP)
+    assert got["status"] == "VERIFIED" and got["present"] is True
+
+
+def test_registry_serial_specs_require_page_info():
+    reg = UdcOperationRegistry.default().all()
+    for key in ("udc.serial.create", "udc.serial.delete"):
+        spec = reg[key].readback
+        assert spec["path"].endswith("udcSerialSchemeSearchPagePost")
+        v = spec["body"]["variables"]["params0"]
+        assert v["params"] == {"appId": "$app_id"}
+        assert v["pageInfo"] == {"pageNumber": 1, "pageSize": 50}, "缺 pageInfo 报 BOOT_3000"
+    assert [(c["field"], c["value"]) for c in reg["udc.serial.create"].readback["match"]] == [
+        ("id", "$content"), ("code", "$request.code")]
+    assert reg["udc.serial.delete"].readback["match"] == {"field": "id", "from": "request",
+                                                          "value": "$request.id"}
+    rows = [{"id": "-817252415326589557", "code": "XzhAuditSer103509", "name": "n"},
+            {"id": "1", "code": "c"}]
+    got = run_readback(reg["udc.serial.create"], response_body=_gql("-817252415326589557"),
+                       request_body={"query": "m", "variables": {"params0": {"code": "XzhAuditSer103509"}}},
+                       fetch=None, post=lambda p, b: _gql(rows), application_id=APP)
+    assert got["status"] == "VERIFIED"
+    got2 = run_readback(reg["udc.serial.delete"], response_body=_gql(1),
+                        request_body={"query": "m", "variables": {"params0": {"id": "-817252415326589557"}}},
+                        fetch=None, post=lambda p, b: _gql(rows[1:]), application_id=APP)
+    assert got2["status"] == "VERIFIED" and got2["present"] is False
+
+
+def test_registry_excel_template_specs_against_rest_search_shape():
+    reg = UdcOperationRegistry.default().all()
+    rest = lambda content: {"code": "BOOT_0000", "status": 0, "message": "SUCCESS",
+                            "data": {"content": content}}
+    spec = reg["setting.excel.template.create"].readback
+    assert spec["path"] == "/service/udc/excel/search"
+    assert spec["body"] == {"pageInfo": {"pageNumber": 1, "pageSize": 100},
+                            "params": {"appId": "$app_id"}}
+    rows = [{"id": "7570988007332840104", "name": "xzhAuditTpl103509", "isCustom": False},
+            {"id": "48", "name": "other"}]
+    got = run_readback(reg["setting.excel.template.create"], response_body=rest("7570988007332840104"),
+                       request_body={"name": "xzhAuditTpl103509", "appId": APP},
+                       fetch=None, post=lambda p, b: rest(rows), application_id=APP)
+    assert got["status"] == "VERIFIED"
+    got2 = run_readback(reg["setting.excel.template.delete"], response_body=rest(1),
+                        request_body={"id": "7570988007332840104"}, fetch=None,
+                        post=lambda p, b: rest(rows[1:]), application_id=APP)
+    assert got2["status"] == "VERIFIED" and got2["present"] is False
+    got3 = run_readback(reg["setting.excel.template.delete"], response_body=rest(0),
+                        request_body={"id": "7570988007332840104"}, fetch=None,
+                        post=lambda p, b: rest(rows), application_id=APP)
+    assert got3["status"] == "MISMATCH"
+
+
+def test_enum_category_create_comment_documents_two_name_forms():
+    import inspect
+    from components.platform_operations import registry as regmod
+    src = inspect.getsource(regmod)
+    assert "存量行是 i18n JSON" in src and "新建行是纯文本" in src
+
+
+def test_registry_qrcode_delete_contract_and_absent_readback():
+    reg = UdcOperationRegistry.default().all()
+    c = reg["setting.qrcode.rule.delete"]
+    assert c.write is True and c.path == "/udc/qrcode-rule/delete"
+    assert c.required_inputs == ("id",)
+    spec = c.readback
+    assert spec["path"] == "/service/udc/qrcode-rule/search"
+    assert spec["body"]["sort"] is None, "sort 必须 null；{} 报 BOOT_3000"
+    assert spec["body"]["pageInfo"] == {"pageNumber": 1, "pageSize": 50}
+    assert spec["body"]["paramsDto"] == {"appId": "$app_id"}
+    assert spec["match"] == {"field": "id", "from": "request", "value": "$request.id"}
+    rest = lambda content: {"code": "BOOT_0000", "status": 0, "message": "SUCCESS",
+                            "data": {"content": content,
+                                     "pageInfo": {"pageNumber": 1, "pageSize": 50,
+                                                  "total": len(content) if isinstance(content, list) else content}}}
+    got = run_readback(c, response_body=rest(1), request_body={"id": "5906812661751892366"},
+                       fetch=None, post=lambda p, b: rest([]), application_id=APP)
+    assert got["status"] == "VERIFIED" and got["present"] is False
+    got2 = run_readback(c, response_body=rest(0), request_body={"id": "5906812661751892366"},
+                        fetch=None, post=lambda p, b: rest([{"id": "5906812661751892366", "name": "qr"}]),
+                        application_id=APP)
+    assert got2["status"] == "MISMATCH"

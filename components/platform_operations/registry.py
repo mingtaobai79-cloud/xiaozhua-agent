@@ -624,6 +624,16 @@ class UdcOperationRegistry:
              "search-no-page 只传 {paramsDto}，不要 sort key",
              "读面：POST 但不写数据；不需 WriteScope"),
             )
+        contracts["setting.qrcode.rule.delete"] = UdcOperationContract(
+            "setting.qrcode.rule.delete", "POST", "/udc/qrcode-rule/delete",
+            "body {\"id\": <Long>}（@MultiRequestBody Long id）", "SingleResponse<Integer>",
+            OperationStatus.OBSERVED, True,
+            [dict(qr_base, operation="POST /service/udc/qrcode-rule/delete")],
+            ("id",),
+            ("删除二维码规则（逻辑删 is_delete）；facts qrcode/create.md:33,161,186 LIVE PASS："
+             "body {\"id\": ...} → content=1，回读消失；batch1:29 qrcode_body 清理也用过",
+             "写操作：须显式 WriteScope"),
+            )
         # ---- 字段集 / 扩展实体（2026-10-21 加；REST，主表 LIVE、子集合 BLOCKED）
         aset_base = {
             "source": "live-rest-attribute-set", "artifact": "udc-web-5.3.517.jar",
@@ -1483,8 +1493,9 @@ class UdcOperationRegistry:
                 ],
                 "expect": "exists",
             },
-            # 枚举分类 create：按 hermes 裁定只用 id==$content 单条件（回读 name 是 i18n JSON 串，
-            # 写请求 name 是纯串，直接比永远对不上；id 来自写响应 content，唯一性足够）。
+            # 枚举分类 create：按 hermes 裁定只用 id==$content 单条件。
+            # 回读 name 有**两种形态**（§19 实测 2026-12-16）：存量行是 i18n JSON 串（{"zh_CN":…}），
+            # 新建行是纯文本（= 写请求的 name）。形态不稳，不适合当第二个条件；id 来自写响应 content，唯一性足够。
             "udc.enum.category.create": {
                 "method": "POST",
                 "path": "/service/udc/graphql?udcEnumCategorySearch",
@@ -1541,6 +1552,92 @@ class UdcOperationRegistry:
                     "variables": {"params0": {"appId": "$app_id"}},
                 },
                 "list_path": "categories",
+                "match": {"field": "id", "from": "request", "value": "$request.id"},
+                "expect": "absent",
+            },
+            # 真机样本 §20（2026-12-16）：带数据事件用 udcEventGet（kind=object）回读，
+            # 与 udc.event.create 同形状；删复用 udc.event.delete。
+            "udc.event.data.create": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcEventGet",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcEventGetInputPath) "
+                              "{ data0: udcEventGet(path: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"appId": "$app_id", "id": "$content"}},
+                },
+                "kind": "object",
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "name", "from": "request", "value": "$request.name"},
+                ],
+                "expect": "exists",
+            },
+            # 真机样本 §21（2026-12-16）：流水号读面 udcSerialSchemeSearchPagePost 必须带 pageInfo
+            # （缺了报 BOOT_3000）；params0={"pageInfo":{pageNumber,pageSize},"params":{appId}}。
+            "udc.serial.create": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcSerialSchemeSearchPagePost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcSerialSchemeSearchPagePostInputBody) "
+                              "{ data0: udcSerialSchemeSearchPagePost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {
+                        "pageInfo": {"pageNumber": 1, "pageSize": 50},
+                        "params": {"appId": "$app_id"},
+                    }},
+                },
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "code", "from": "request", "value": "$request.code"},
+                ],
+                "expect": "exists",
+            },
+            # 删流水号后 absent（§21：删后 n=1、hit=0；DB 行仍在 = 逻辑删）。
+            "udc.serial.delete": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcSerialSchemeSearchPagePost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcSerialSchemeSearchPagePostInputBody) "
+                              "{ data0: udcSerialSchemeSearchPagePost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {
+                        "pageInfo": {"pageNumber": 1, "pageSize": 50},
+                        "params": {"appId": "$app_id"},
+                    }},
+                },
+                "match": {"field": "id", "from": "request", "value": "$request.id"},
+                "expect": "absent",
+            },
+            # 真机样本 §22（2026-12-16）：Excel 模板读面 REST /udc/excel/search，
+            # body 平铺 {pageInfo:{pageNumber,pageSize}, params:{appId}}；列表 data.content。
+            # pageSize 给小了只看到 1 条（基线 n=48），用 100。
+            "setting.excel.template.create": {
+                "method": "POST",
+                "path": "/service/udc/excel/search",
+                "body": {"pageInfo": {"pageNumber": 1, "pageSize": 100},
+                         "params": {"appId": "$app_id"}},
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "name", "from": "request", "value": "$request.name"},
+                ],
+                "expect": "exists",
+            },
+            "setting.excel.template.delete": {
+                "method": "POST",
+                "path": "/service/udc/excel/search",
+                "body": {"pageInfo": {"pageNumber": 1, "pageSize": 100},
+                         "params": {"appId": "$app_id"}},
+                "match": {"field": "id", "from": "request", "value": "$request.id"},
+                "expect": "absent",
+            },
+            # 真机样本 §23（2026-12-16）：二维码读面 REST /udc/qrcode-rule/search，body 三个
+            # @MultiRequestBody 平铺 {pageInfo, paramsDto, sort}；★sort 必须 null（{} 报 BOOT_3000）。
+            "setting.qrcode.rule.delete": {
+                "method": "POST",
+                "path": "/service/udc/qrcode-rule/search",
+                "body": {"pageInfo": {"pageNumber": 1, "pageSize": 50},
+                         "paramsDto": {"appId": "$app_id"}, "sort": None},
                 "match": {"field": "id", "from": "request", "value": "$request.id"},
                 "expect": "absent",
             },

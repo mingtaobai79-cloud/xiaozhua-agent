@@ -36,6 +36,10 @@
         itemLevel / leaf / enable / orderNo / appGuid / hostAppName / dataStatus
 ```
 
+⚠ **2026-12-16 订正（name 两种形态）**：分组/枚举的 `name` 写请求传的是纯串，但**回读**有两形态 ——
+**存量行**是 i18n JSON（`{"zh_CN":…}`），**新建行**是纯文本（= 写入的 name，实测 `xzhAuditECat103127`）。
+所以回读匹配别拿 `name` 当业务键，用 `id == 写响应 content`（`udc.enum.category.create` 的 readback 就是这么定的）。
+
 ⚠ 枚举项必须**同时**给 `enumId` 与 `enumCode`；顶层项 `parentId="0"`。
 
 ## R-E4 Required（服务端错误字典实测坐实）
@@ -83,7 +87,7 @@ POST /service/udc/graphql?udcEnumItemPost
 
 | 动作 | 副作用 | 回滚 |
 |---|---|---|
-| 分组新建 | `ctp_enum_category` 增 1 行 | 无平台删除端点；需人工或直接 `is_delete` |
+| 分组新建 | `ctp_enum_category` 增 1 行 | `udc.enum.category.delete`（`udcEnumCategoryDeletePost`，body `{id}` → content=1；2026-12-16 实测） |
 | 枚举新建 | `ctp_enum` 增 1 行 | `udcEnumBatchDeletePost`（逻辑删除） |
 | 枚举项新建 | `ctp_enum_item` 增 N 行 | 同上（按 enumId） |
 | 枚举删除 | `ctp_enum.is_delete = 1`（**逻辑删除**，物理行仍在） | 置 `is_delete=0` |
