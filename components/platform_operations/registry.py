@@ -1327,6 +1327,16 @@ class UdcOperationRegistry:
             # （REST /udc/udc-enum/list 忽视 appId，不能当 per-app 回读面）。
             # 双条件：id（写响应 content）+ code（写请求里的枚举 code，绝不看 name——
             # name 是 i18n JSON 串）。
+            # ---- 逻辑删扫描（2026-12-16）：expect:absent 的读面是否过滤 deleteFlag/is_delete ----
+            # 依据均为真机样本，不臆测；反向证据是 qrcode（已用 paramsDto.deleteFlag=false 修正）。
+            #   过滤掉逻辑删（删后回读自然 0 条/hit=0）：udcEnumSearchNoPagePost(§3) /
+            #     udcEnumItemSearchNoPagePost(§11) / udcUdcEnumItemListPost(§14) /
+            #     udcUdcEnumCategorySelectCategoryAndEnumPost(§12,§14 删后 enums/categories 命中 0) /
+            #     udcEnumCategorySearch(§19) / udcReferConfigGroupListPost(§7) / udcEventGet(§7) /
+            #     /udc/attributeSet/search-list(§18 删后 n 回 1) / /udc/attributeSet/select-attribute-list(§18) /
+            #     /udc/excel/search(§22 删后 n 回 48) / udcSerialSchemeSearchPagePost(§21 删后 n 回 1)
+            #   不过滤、需显式条件：qrcode-rule/search → paramsDto.deleteFlag=false（§23b）
+            #   参数域：ctp_parameter_definition 读面删后 n=0，但 DB 行在（is_delete=1，§17）→ 仅 API 判据
             "udc.enum.create": {
                 "method": "POST",
                 "path": "/service/udc/graphql?udcEnumSearchNoPagePost",
@@ -1631,15 +1641,30 @@ class UdcOperationRegistry:
                 "match": {"field": "id", "from": "request", "value": "$request.id"},
                 "expect": "absent",
             },
-            # 真机样本 §23（2026-12-16）：二维码读面 REST /udc/qrcode-rule/search，body 三个
+            # 真机样本 §23/§23b（2026-12-16）：二维码读面 REST /udc/qrcode-rule/search，body 三个
             # @MultiRequestBody 平铺 {pageInfo, paramsDto, sort}；★sort 必须 null（{} 报 BOOT_3000）。
+            # ★★ qrcode-rule/search **不过滤逻辑删行**：必须显式 paramsDto.deleteFlag=false
+            #    （否则删后（deleteFlag:true）仍被返回 → absent 误判 MISMATCH；§23b 实测加 false 后 n=0）。
             "setting.qrcode.rule.delete": {
                 "method": "POST",
                 "path": "/service/udc/qrcode-rule/search",
                 "body": {"pageInfo": {"pageNumber": 1, "pageSize": 50},
-                         "paramsDto": {"appId": "$app_id"}, "sort": None},
+                         "paramsDto": {"appId": "$app_id", "deleteFlag": False}, "sort": None},
                 "match": {"field": "id", "from": "request", "value": "$request.id"},
                 "expect": "absent",
+            },
+            # 二维码 create 回读（§23 样本）：同读面 + deleteFlag:false（只看活跃行）；
+            # 写请求没有 code 槽（qrcode_body 只有 name/type/linkType/appId/...），业务键用 name。
+            "setting.qrcode.rule.create": {
+                "method": "POST",
+                "path": "/service/udc/qrcode-rule/search",
+                "body": {"pageInfo": {"pageNumber": 1, "pageSize": 50},
+                         "paramsDto": {"appId": "$app_id", "deleteFlag": False}, "sort": None},
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "name", "from": "request", "value": "$request.name"},
+                ],
+                "expect": "exists",
             },
             # 真机样本 §7.1（2026-12-16）：事件回读只有 udcEventGet 有效（单对象，不是列表）；
             # udcEventListPost 行为不稳定（同一 body 有时 BOOT_0000 []、有时 BOOT_3000），不能用。

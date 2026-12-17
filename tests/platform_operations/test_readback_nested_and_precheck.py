@@ -673,7 +673,7 @@ def test_registry_qrcode_delete_contract_and_absent_readback():
     assert spec["path"] == "/service/udc/qrcode-rule/search"
     assert spec["body"]["sort"] is None, "sort 必须 null；{} 报 BOOT_3000"
     assert spec["body"]["pageInfo"] == {"pageNumber": 1, "pageSize": 50}
-    assert spec["body"]["paramsDto"] == {"appId": "$app_id"}
+    assert spec["body"]["paramsDto"] == {"appId": "$app_id", "deleteFlag": False}, "不过滤逻辑删 → 必须显式 deleteFlag=false"
     assert spec["match"] == {"field": "id", "from": "request", "value": "$request.id"}
     rest = lambda content: {"code": "BOOT_0000", "status": 0, "message": "SUCCESS",
                             "data": {"content": content,
@@ -685,4 +685,56 @@ def test_registry_qrcode_delete_contract_and_absent_readback():
     got2 = run_readback(c, response_body=rest(0), request_body={"id": "5906812661751892366"},
                         fetch=None, post=lambda p, b: rest([{"id": "5906812661751892366", "name": "qr"}]),
                         application_id=APP)
+    assert got2["status"] == "MISMATCH"
+
+
+def test_qrcode_delete_absent_not_false_mismatch_after_delete_flag_filter():
+    """§23b：search 不过滤逻辑删；带 deleteFlag:false 后删掉的行不再出现 → absent VERIFIED。
+
+    回放真实观测：基线有 1 条 deleteFlag:true 的旧行（zzVfQr）+ 新建 1 条 = n=2；
+    删后带 deleteFlag:false 查询 → n=0（不再是 MISMATCH）。
+    """
+    reg = UdcOperationRegistry.default().all()
+    c = reg["setting.qrcode.rule.delete"]
+    rest = lambda content: {"code": "BOOT_0000", "status": 0, "message": "SUCCESS",
+                            "data": {"content": content,
+                                     "pageInfo": {"pageNumber": 1, "pageSize": 50,
+                                                  "total": len(content) if isinstance(content, list) else content}}}
+    seen = {}
+
+    def _post(path, body):
+        seen.update(body)
+        return rest([])          # 加上 deleteFlag:false 后，删掉的与原有逻辑删行都被滤掉 → n=0
+
+    got = run_readback(c, response_body=rest(1), request_body={"id": "4538857797061968206"},
+                       fetch=None, post=_post, application_id=APP)
+    assert got["status"] == "VERIFIED" and got["present"] is False and got["list_len"] == 0
+    assert seen["paramsDto"] == {"appId": APP, "deleteFlag": False}
+    # 若读面把逻辑删行也返回（旧缺陷），present 会变 true → 说明规格已不再那样写
+    got_old = run_readback(_contract(dict(c.readback, body=dict(c.readback["body"],
+                                                                paramsDto={"appId": "$app_id"}))),
+                           response_body=rest(1), request_body={"id": "4538857797061968206"},
+                           fetch=None,
+                           post=lambda p, b: rest([{"id": "4538857797061968206", "deleteFlag": True}]),
+                           application_id=APP)
+    assert got_old["status"] == "MISMATCH", "旧规格（不带 deleteFlag）确实会误判，作为回归对照"
+
+
+def test_registry_qrcode_create_spec_active_only_and_name_match():
+    reg = UdcOperationRegistry.default().all()
+    spec = reg["setting.qrcode.rule.create"].readback
+    assert spec["path"] == "/service/udc/qrcode-rule/search"
+    assert spec["body"]["paramsDto"]["deleteFlag"] is False, "create 回读同样只看活跃行"
+    assert spec["body"]["sort"] is None
+    assert [(c["field"], c["value"]) for c in spec["match"]] == [("id", "$content"), ("name", "$request.name")]
+    rest = lambda content: {"code": "BOOT_0000", "status": 0, "message": "SUCCESS",
+                            "data": {"content": content}}
+    rows = [{"id": "4538857797061968206", "name": "xzhAuditQr104016", "deleteFlag": False, "active": True}]
+    got = run_readback(reg["setting.qrcode.rule.create"], response_body=rest("4538857797061968206"),
+                       request_body={"name": "xzhAuditQr104016", "appId": APP, "type": "FIELDQRCODE"},
+                       fetch=None, post=lambda p, b: rest(rows), application_id=APP)
+    assert got["status"] == "VERIFIED"
+    got2 = run_readback(reg["setting.qrcode.rule.create"], response_body=rest("4538857797061968206"),
+                        request_body={"name": "别的名字"}, fetch=None,
+                        post=lambda p, b: rest(rows), application_id=APP)
     assert got2["status"] == "MISMATCH"
