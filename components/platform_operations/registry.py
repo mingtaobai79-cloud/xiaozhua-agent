@@ -766,6 +766,32 @@ class UdcOperationRegistry:
             ("LIVE PASS：按方案 id 读预留组列表",
              "读面：不需 WriteScope"),
             )
+        contracts["setting.scalability.group.delete"] = UdcOperationContract(
+            "setting.scalability.group.delete", "POST", "graphql?udcScalabilityDeletePost",
+            "udcScalabilityDeletePostInputBody", "SingleResponse<Long>",
+            OperationStatus.OBSERVED, True,
+            [dict(scal_base, operation="graphql?udcScalabilityDeletePost")],
+            ("appId", "id"),
+            ("删预留组（ScalabilityDto）：body {appId, id}（id 传字符串，负数 id 实测过）→ BOOT_0000，回读消失"
+             "（facts scalability/create.md:187,199,212 LIVE PASS）",
+             "★ REST /udc/scalability-option/delete 6 种 body 全 BOOT_3000（不可用）；只有 GraphQL 这条通",
+             "读面需 optionId（select-by-appid with-detail / udcScalabilityOptionOptionGet），删请求里没有 → "
+             "不登记 readback，删后判据靠人工/DB",
+             "写操作：须显式 WriteScope"),
+            )
+        contracts["setting.scalability.delete"] = UdcOperationContract(
+            "setting.scalability.delete", "POST", "graphql?udcScalabilityOptionDeletePost",
+            "udcScalabilityOptionDeletePostInputBody", "SingleResponse<Long>",
+            OperationStatus.OBSERVED, True,
+            [dict(scal_base, operation="graphql?udcScalabilityOptionDeletePost")],
+            ("id",),
+            ("删扩展方案（连带其预留组）：GraphQL 通道可用（batch2:15「随父方案 udcScalabilityOptionDeletePost content=1」）；"
+             "REST /udc/scalability-option/delete 不可用（facts:187 六种 body 全 BOOT_3000）",
+             "★ body 形状 UNVERIFIED（同族 udcScalabilityDeletePost 是 {appId, id}）→ 一次为限先试 {appId, id}，"
+             "不成再试 {id}；成了回填本契约，不成停手记 BLOCKED",
+             "写操作：须显式 WriteScope"),
+            )
+
         # ---- 应用域只读面（2026-10-22 test2 LIVE 实测；证据 core/facts/udc/application/evidence/live-app-readonly-2026-10-22.json
         #      契约说明 docs/operation-contracts/udc/application/udc-app-readonly-live-2026-10-22.md
         #      前端字面量来源 core/facts/udc/application/app-frontend-callsurface.md
@@ -1205,9 +1231,27 @@ class UdcOperationRegistry:
              {"source": "core/facts/udc/entity/refer-event-index-tabs.md:26", "evidence_level": "LIVE"}],
             verification_rules=("LIVE 2026-11-11：index_body → udcIndexPost 建成、"
                                 "udcIndexDeleteBatchPost content=1 删掉（建成 id 见 docs/audit/mcp-tools-live-batch2.md §1）",
-                                "回读面候选 udcIndexEntityListPost body=实体 id(Long 标量，非对象)；"
-                                "该批真机表里回读列是「—」，未取证 → 不登记 readback 规格",
+                                "★ 2026-12-16 订正：读面 op 名是 udcIndexEntityListPost，但入参是 **Long 标量**"
+                                "（query 变量声明 ($params0: Long) = 实体 id），不是 udcIndexEntityListPostInputBody ——"
+                                "用 InputBody 类型名试 3 种形态都报 UnknownType，不代表 op 不存在"
+                                "（refer-event-index-tabs.md §2 / FRONTEND-CHUNK-INVENTORY.md:185）",
+                                "该批真机表回读列是「—」，未取证；且删索引请求里没有实体 id、读面又要实体 id → "
+                                "暂不登记 readback 规格（删后判据靠人工/DB）",
                                 "fieldIds 传数组报 BOOT_3002（to type String），必须逗号字符串"),
+        )
+        contracts["udc.index.delete"] = UdcOperationContract(
+            "udc.index.delete", "POST", "graphql?udcIndexDeletePost",
+            "udcIndexDeletePostInputBody：{appId, id}", "SingleResponse<Long>",
+            OperationStatus.OBSERVED, True,
+            [{"source": "core/facts/udc/entity/refer-event-index-tabs.md §2（删 udcIndexDeletePost body {appId,id} BOOT_0000）",
+              "evidence_level": "LIVE"},
+             {"source": "docs/audit/mcp-tools-live-batch2.md:16（udcIndexDeleteBatchPost content=1）", "evidence_level": "LIVE"}],
+            ("appId", "id"),
+            ("删单个索引：udcIndexDeletePost body {appId, id} → BOOT_0000（facts §2）；"
+             "批量面 udcIndexDeleteBatchPost 也成功过（batch2:16）",
+             "★ 读面 udcIndexEntityListPost 入参是 Long 标量 = 实体 id（不是 InputBody），且删请求里没有实体 id → "
+             "不登记 readback；删后判据靠 DB/人工",
+             "写操作：须显式 WriteScope"),
         )
         contracts["udc.event.create"] = UdcOperationContract(
             "udc.event.create", "POST", "graphql?udcEventPost",

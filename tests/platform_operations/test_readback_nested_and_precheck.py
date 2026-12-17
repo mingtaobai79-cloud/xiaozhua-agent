@@ -738,3 +738,29 @@ def test_registry_qrcode_create_spec_active_only_and_name_match():
                         request_body={"name": "别的名字"}, fetch=None,
                         post=lambda p, b: rest(rows), application_id=APP)
     assert got2["status"] == "MISMATCH"
+
+
+# ---------------------------------------------------------------- §24 scalability / index 删除契约
+def test_scalability_and_index_delete_contracts():
+    reg = UdcOperationRegistry.default().all()
+    g = reg["setting.scalability.group.delete"]
+    assert g.write is True and g.path == "graphql?udcScalabilityDeletePost"
+    assert g.required_inputs == ("appId", "id")
+    assert "6 种 body 全 BOOT_3000" in " ".join(g.verification_rules)
+
+    o = reg["setting.scalability.delete"]
+    assert o.write is True and o.path == "graphql?udcScalabilityOptionDeletePost"
+    rules = " ".join(o.verification_rules)
+    assert "UNVERIFIED" in rules and "{appId, id}" in rules, "方案删除 body 形状未证，要写明探法"
+
+    i = reg["udc.index.delete"]
+    assert i.write is True and i.path == "graphql?udcIndexDeletePost"
+    assert i.required_inputs == ("appId", "id")
+    assert i.readback is None, "索引删请求没有实体 id、读面又要实体 id → 不登记 readback"
+
+
+def test_index_create_rules_no_longer_point_at_nonexistent_inputbody():
+    reg = UdcOperationRegistry.default().all()
+    rules = " ".join(reg["udc.index.create"].verification_rules)
+    assert "回读面候选 udcIndexEntityListPost body=实体 id" not in rules, "旧误导句要删掉"
+    assert "Long 标量" in rules and "UnknownType" in rules

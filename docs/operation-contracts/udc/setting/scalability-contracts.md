@@ -14,7 +14,8 @@
 |---|---|---|---|---|
 | `setting.scalability.create` | POST | `/udc/scalability-option` | 是 | **LIVE PASS**（壳） |
 | `setting.scalability.update` | POST | `/udc/scalability-option/update` | 是 | LIVE（壳）/ 预留组 BLOCKED |
-| `setting.scalability.delete` | POST | `/udc/scalability-option/delete` | 是 | UNVERIFIED |
+| `setting.scalability.delete` | POST | `graphql?udcScalabilityOptionDeletePost` | 是 | 通道可用（batch2:15 content=1）；body 形状 UNVERIFIED（一次为限试 `{appId,id}`，不成 `{id}`）；REST 面 6 种 body 全 BOOT_3000 |
+| `setting.scalability.group.delete` | POST | `graphql?udcScalabilityDeletePost` | 是 | **LIVE PASS**：body `{appId, id}` → BOOT_0000 回读消失（facts:187） |
 | `setting.scalability.get` | GET | `/udc/scalability-option/{id}` | 否 | UNVERIFIED |
 | `setting.scalability.select_by_appid_tree` | GET | `/udc/scalability-option/select-by-appid/tree/{appId}` | 否 | LIVE |
 | `setting.scalability.select_by_appid_detail` | GET | `/udc/scalability-option/select-by-appid/with-detail/{appId}` | 否 | **LIVE PASS** |
