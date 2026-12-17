@@ -784,11 +784,10 @@ class UdcOperationRegistry:
             "udcScalabilityOptionDeletePostInputBody", "SingleResponse<Long>",
             OperationStatus.OBSERVED, True,
             [dict(scal_base, operation="graphql?udcScalabilityOptionDeletePost")],
-            ("id",),
+            ("appId", "id"),
             ("删扩展方案（连带其预留组）：GraphQL 通道可用（batch2:15「随父方案 udcScalabilityOptionDeletePost content=1」）；"
              "REST /udc/scalability-option/delete 不可用（facts:187 六种 body 全 BOOT_3000）",
-             "★ body 形状 UNVERIFIED（同族 udcScalabilityDeletePost 是 {appId, id}）→ 一次为限先试 {appId, id}，"
-             "不成再试 {id}；成了回填本契约，不成停手记 BLOCKED",
+             "★ body 形状已实测（样本 §24b，2026-12-16）：{appId, id} → BOOT_0000 / content=1，with-detail n=0",
              "写操作：须显式 WriteScope"),
             )
 
@@ -1710,6 +1709,43 @@ class UdcOperationRegistry:
                 ],
                 "expect": "exists",
             },
+            # §24b（2026-12-16）：索引读面 udcIndexEntityListPost 入参是 Long 标量 = 实体 id（query 变量
+            # 声明 ($params0: Long)，不是 InputBody）。平铺列表 data.content，item 有 id/caption/name/code/indexSource...
+            "udc.index.create": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcIndexEntityListPost",
+                "body": {
+                    "query": ("mutation graphqlLoader ($params0: Long) "
+                              "{ data0: udcIndexEntityListPost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": "$request.entityId"},
+                },
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "caption", "from": "request", "value": "$request.caption"},
+                ],
+                "expect": "exists",
+            },
+            # §24b（2026-12-16）：扩展方案读面是 GET with-detail/{appId}（content 数组，item 有
+            # id/name/caption/scalabilityDtoList...）。GET 回读走 spec 的 match（数组按条件判）。
+            "setting.scalability.create": {
+                "method": "GET",
+                "path": "/service/udc/scalability-option/select-by-appid/with-detail/{app}",
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "name", "from": "request", "value": "$request.name"},
+                ],
+                "expect": "exists",
+            },
+            # 预留组挂在方案节点的 scalabilityDtoList[] 里 → content 是数组，list_path 用 "[].scalabilityDtoList"。
+            # 预留组 item 的字段只确认了 id（其余字段名未取证）→ 单条件 id==$content。
+            "setting.scalability.group.create": {
+                "method": "GET",
+                "path": "/service/udc/scalability-option/select-by-appid/with-detail/{app}",
+                "list_path": "[].scalabilityDtoList",
+                "match": {"field": "id", "from": "response", "value": "$content"},
+                "expect": "exists",
+            },
             # 真机样本 §7.1（2026-12-16）：事件回读只有 udcEventGet 有效（单对象，不是列表）；
             # udcEventListPost 行为不稳定（同一 body 有时 BOOT_0000 []、有时 BOOT_3000），不能用。
             # content 为 null = 已删（expect absent 判据）。双条件：id + name（写请求 params0.name）。
@@ -1803,8 +1839,11 @@ class UdcOperationRegistry:
             "setting.attribute_set.field.create": "attribute_set_field_body",
             "setting.excel.template.create": "excel_template_body",
             "setting.qrcode.rule.create": "qrcode_body",
-            "setting.scalability.create": "scalability_field_body",
-            "setting.scalability.group.create": "scalability_option_body",
+            # ★ 2026-12-16 订正（claude §24b 真机）：原来两者写反了 ——
+            #   setting.scalability.create（REST /udc/scalability-option，ScalabilityOptionDto）要方案 body
+            #   setting.scalability.group.create（graphql?udcScalabilityPost，ScalabilityDto）要预留组 body
+            "setting.scalability.create": "scalability_option_body",
+            "setting.scalability.group.create": "scalability_field_body",
             "udc.dependency.create_batch": "app_dependency_body",
             "udc.deploy.deploy_normal": "app_deploy_body",
         }, field="body_builder")

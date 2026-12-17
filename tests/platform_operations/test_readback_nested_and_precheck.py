@@ -751,7 +751,8 @@ def test_scalability_and_index_delete_contracts():
     o = reg["setting.scalability.delete"]
     assert o.write is True and o.path == "graphql?udcScalabilityOptionDeletePost"
     rules = " ".join(o.verification_rules)
-    assert "UNVERIFIED" in rules and "{appId, id}" in rules, "方案删除 body 形状未证，要写明探法"
+    assert "{appId, id}" in rules and "已实测" in rules, "§24b 已实测，body 形状要回填"
+    assert o.required_inputs == ("appId", "id")
 
     i = reg["udc.index.delete"]
     assert i.write is True and i.path == "graphql?udcIndexDeletePost"
@@ -764,3 +765,101 @@ def test_index_create_rules_no_longer_point_at_nonexistent_inputbody():
     rules = " ".join(reg["udc.index.create"].verification_rules)
     assert "回读面候选 udcIndexEntityListPost body=实体 id" not in rules, "旧误导句要删掉"
     assert "Long 标量" in rules and "UnknownType" in rules
+
+
+# ---------------------------------------------------------------- §24b scalability 绑定订正 + 3 条 readback
+def test_scalability_body_builder_bindings_are_not_swapped():
+    reg = UdcOperationRegistry.default().all()
+    assert reg["setting.scalability.create"].body_builder == "scalability_option_body", \
+        "REST /udc/scalability-option 收 ScalabilityOptionDto（方案）"
+    assert reg["setting.scalability.group.create"].body_builder == "scalability_field_body", \
+        "graphql?udcScalabilityPost 收 ScalabilityDto（预留组）"
+    caps = bootstrap(allow_network=False, credential_file=None)
+    opt = caps["scalability_option_body"](APP, "xzhOpt", "审计方案")
+    fld = caps["scalability_field_body"](APP, "123", "xzhP", "审计预留组")
+    assert "name" in opt and "prefix" in fld and "name" not in fld, "两个 builder 产物形状要各归各位"
+
+
+def test_scalability_delete_body_shape_backfilled():
+    reg = UdcOperationRegistry.default().all()
+    c = reg["setting.scalability.delete"]
+    rules = " ".join(c.verification_rules)
+    assert c.required_inputs == ("appId", "id")
+    assert "{appId, id}" in rules and "content=1" in rules and "UNVERIFIED" not in rules
+
+
+def test_index_create_readback_uses_long_scalar_query():
+    reg = UdcOperationRegistry.default().all()
+    spec = reg["udc.index.create"].readback
+    assert "($params0: Long)" in spec["body"]["query"], "入参是 Long 标量，不是 InputBody"
+    assert spec["body"]["variables"]["params0"] == "$request.entityId"
+    assert [(c["field"], c["value"]) for c in spec["match"]] == [("id", "$content"), ("caption", "$request.caption")]
+    rows = [{"id": "4391580878442415955", "caption": "审计索引", "name": "idx_4391580878442415955",
+             "entityId": "3688660825259133104"}]
+    got = run_readback(reg["udc.index.create"], response_body=_gql("4391580878442415955"),
+                       request_body={"query": "m", "variables": {"params0": {
+                           "caption": "审计索引", "entityId": "3688660825259133104", "fieldIds": "1"}}},
+                       fetch=None, post=lambda p, b: _gql(rows), application_id=APP)
+    assert got["status"] == "VERIFIED"
+    got2 = run_readback(reg["udc.index.create"], response_body=_gql("4391580878442415955"),
+                        request_body={"query": "m", "variables": {"params0": {
+                            "caption": "别的", "entityId": "3688660825259133104"}}},
+                        fetch=None, post=lambda p, b: _gql(rows), application_id=APP)
+    assert got2["status"] == "MISMATCH"
+    # 请求里没有 entityId（$request.entityId 解析不到）→ SKIPPED，不能当成通过
+    got3 = run_readback(reg["udc.index.create"], response_body=_gql("4391580878442415955"),
+                        request_body={"query": "m", "variables": {"params0": {"caption": "审计索引"}}},
+                        fetch=None, post=lambda p, b: _gql(rows), application_id=APP)
+    assert got3["status"] == "SKIPPED"
+
+
+def _get_fetch(content):
+    return lambda path: {"code": "BOOT_0000", "status": 0, "data": {"content": content}}
+
+
+def test_scalability_create_readback_via_get_with_detail():
+    reg = UdcOperationRegistry.default().all()
+    c = reg["setting.scalability.create"]
+    spec = c.readback
+    assert spec["method"] == "GET" and spec["path"].endswith("with-detail/{app}")
+    opts = [{"id": "-5981712893271208278", "name": "xzhAuditScalOpt", "caption": "审计方案",
+             "scalabilityDtoList": []}]
+    paths = []
+
+    def fetch(path):
+        paths.append(path)
+        return _get_fetch(opts)(path)
+
+    got = run_readback(c, response_body={"code": "BOOT_0000", "status": 0,
+                                         "data": {"content": "-5981712893271208278"}},
+                       request_body={"appId": APP, "name": "xzhAuditScalOpt", "caption": "审计方案"},
+                       fetch=fetch, post=None, application_id=APP)
+    assert got["status"] == "VERIFIED" and got["list_len"] == 1
+    assert paths == [f"/service/udc/scalability-option/select-by-appid/with-detail/{APP}"]
+    got2 = run_readback(c, response_body={"code": "BOOT_0000", "status": 0,
+                                          "data": {"content": "-5981712893271208278"}},
+                        request_body={"appId": APP, "name": "别的", "caption": "x"},
+                        fetch=_get_fetch(opts), post=None, application_id=APP)
+    assert got2["status"] == "MISMATCH"
+
+
+def test_scalability_group_create_readback_nested_under_options_array():
+    reg = UdcOperationRegistry.default().all()
+    c = reg["setting.scalability.group.create"]
+    assert c.readback["list_path"] == "[].scalabilityDtoList"
+    opts = [{"id": "-5981712893271208278", "name": "opt", "scalabilityDtoList": [
+        {"id": "8535970623220459668", "prefix": "xzhP", "count": 2, "dataType": "STRING"}]},
+        {"id": "2", "name": "opt2", "scalabilityDtoList": []}]
+    got = run_readback(c, response_body=_gql("8535970623220459668"),
+                       request_body={"query": "m", "variables": {"params0": {
+                           "optionId": "-5981712893271208278", "prefix": "xzhP"}}},
+                       fetch=_get_fetch(opts), post=None, application_id=APP)
+    assert got["status"] == "VERIFIED" and got["list_len"] == 1 and got["present"] is True
+    got2 = run_readback(c, response_body=_gql("9999"), request_body={"query": "m", "variables": {}},
+                        fetch=_get_fetch(opts), post=None, application_id=APP)
+    assert got2["status"] == "MISMATCH"
+    # 形状不对（content 不是数组）→ FAILED，不是静默通过
+    got3 = run_readback(c, response_body=_gql("8535970623220459668"),
+                        request_body={"query": "m", "variables": {"params0": {"prefix": "xzhP"}}},
+                        fetch=_get_fetch({"nope": []}), post=None, application_id=APP)
+    assert got3["status"] == "FAILED"

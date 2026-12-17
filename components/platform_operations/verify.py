@@ -153,14 +153,19 @@ def _collect_path(root: Any, path: str) -> list | None:
     ``root`` 必须是 dict（嵌套读面的 content 对象）；**第一段键不存在 → 返回 None**
     （说明路径写错/读面形状变了，不能当成「空列表」去让 ``expect:absent`` 假通过）。
     """
-    if not isinstance(root, dict):
-        return None
-    tokens = [t for t in str(path or "").replace("[]", "").split(".") if t]
+    raw = str(path or "")
+    tokens = [t for t in raw.replace("[]", "").split(".") if t]
     if not tokens:
         return None
-    if tokens[0] not in root:
+    if isinstance(root, list) and raw.startswith("[]"):
+        # content 本身就是数组：`[].scalabilityDtoList` 每项取键 `scalabilityDtoList` 展开
+        cur: list = list(root)
+    elif isinstance(root, dict):
+        if tokens[0] not in root:
+            return None
+        cur = [root]
+    else:
         return None
-    cur: list = [root]
     for tok in tokens:
         nxt: list = []
         for obj in cur:
@@ -317,25 +322,79 @@ def run_readback(contract: Any, *, response_body: Any, request_body: Any,
         return {"status": "SKIPPED", "reason": "回读规格缺必填字段：path"}
     if fetch is None:
         return {"status": "SKIPPED", "reason": "当前传输通道不支持回读"}
+    path_tpl = str(spec["path"])
+    needs_id = "{id}" in path_tpl
     target = _target_id(spec.get("id_from", "content"), response_body, request_body)
-    if target in (None, ""):
+    if needs_id and target in (None, ""):
         return {"status": "SKIPPED", "reason": "写响应与请求里都没有可回读的 id"}
-    path = spec["path"].format(id=target)
+    if "{app}" in path_tpl and application_id in (None, ""):
+        return {"status": "SKIPPED", "reason": "回读路径需要 {app} 但没传 application_id"}
+    path = path_tpl
+    if needs_id:
+        path = path.replace("{id}", str(target))
+    if "{app}" in path:
+        path = path.replace("{app}", str(application_id))
     try:
         body = fetch(path)
     except Exception as exc:  # 网络/权限问题：如实报，不当成通过
         return {"status": "FAILED", "reason": f"回读请求失败：{exc}", "path": path}
+    expect = spec.get("expect", "exists")
+    # GET + match：数组读面（GET 返回 data.content 数组）按条件与 expect 判存在/不存在
+    if spec.get("match"):
+        conds, err = _norm_match(spec["match"])
+        if err:
+            return {"status": "SKIPPED", "reason": err}
+        conds = conds or []
+        ctx = {"app_id": application_id, "content": write_content(response_body),
+               "request": request_body}
+        resolved = []
+        for c in conds:
+            v = _resolve(c["value"], ctx)
+            if v is _MISSING:
+                break
+            if isinstance(v, (list, tuple)):
+                if not v:
+                    break
+                resolved.append((c["field"], [str(x) for x in v]))
+            else:
+                resolved.append((c["field"], str(v)))
+        if len(resolved) != len(conds):
+            return {"status": "SKIPPED",
+                    "reason": "回读规格的占位符无法从入参/写响应解析（$app_id / $content / $request.<field>）"}
+        lp = spec.get("list_path")
+        if lp:
+            raw_content = None
+            if isinstance(body, dict) and isinstance(body.get("data"), dict):
+                raw_content = body["data"].get("content")
+            items = _collect_path(raw_content, str(lp)) if raw_content is not None else None
+            if items is None:
+                return {"status": "FAILED",
+                        "reason": f"list_path={lp!r} 在 GET 回读响应里不存在（路径写错或读面形状变了）",
+                        "path": path}
+        else:
+            items = _as_list(body)
+            if items is None:
+                return {"status": "FAILED", "reason": "回读响应里找不到列表（GET 读面 data.content 不是数组）",
+                        "path": path}
+        hit = any(isinstance(it, dict) and _cond_hit(it, resolved) for it in items)
+        ok = hit if expect == "exists" else not hit
+        return {
+            "status": "VERIFIED" if ok else "MISMATCH",
+            "expect": expect, "path": path, "method": "GET", "kind": "list",
+            "match": _match_out(spec, resolved), "present": hit, "hit": hit,
+            "list_len": len(items),
+            "code": body.get("code") if isinstance(body, dict) else None,
+        }
     content = None
     if isinstance(body, dict):
         data = body.get("data")
         if isinstance(data, dict):
             content = data.get("content")
     present = content not in (None, "", [], {})
-    expect = spec.get("expect", "exists")
     ok = present if expect == "exists" else not present
     return {
         "status": "VERIFIED" if ok else "MISMATCH",
-        "expect": expect, "path": path, "target_id": str(target),
+        "expect": expect, "path": path, "target_id": str(target) if target is not None else None,
         "code": body.get("code") if isinstance(body, dict) else None,
         "present": present,
     }
