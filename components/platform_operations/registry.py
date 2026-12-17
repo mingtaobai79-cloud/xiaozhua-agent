@@ -1483,6 +1483,38 @@ class UdcOperationRegistry:
                 ],
                 "expect": "exists",
             },
+            # 枚举分类 create：按 hermes 裁定只用 id==$content 单条件（回读 name 是 i18n JSON 串，
+            # 写请求 name 是纯串，直接比永远对不上；id 来自写响应 content，唯一性足够）。
+            "udc.enum.category.create": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcEnumCategorySearch",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcEnumCategorySearchInputBody) "
+                              "{ data0: udcEnumCategorySearch(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"params": {"appId": "$app_id"}}},
+                },
+                "match": {"field": "id", "from": "response", "value": "$content"},
+                "expect": "exists",
+            },
+            # 选项集分类 create：name 是纯文本 → id==$content 且 name==$request.name；
+            # 读面是分类树 content.categories[]（list_path=categories）。
+            "udc.option_set.category.create": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcUdcEnumCategorySelectCategoryAndEnumPost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcUdcEnumCategorySelectCategoryAndEnumPostInputBody) "
+                              "{ data0: udcUdcEnumCategorySelectCategoryAndEnumPost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"appId": "$app_id"}},
+                },
+                "list_path": "categories",
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "name", "from": "request", "value": "$request.name"},
+                ],
+                "expect": "exists",
+            },
             # §19 读面（2026-12-16 claude 实测）：枚举分类 udcEnumCategorySearch params {appId}（平铺列表，
             # item 有 id/guid/name/description/orderNo/delete/appId/children）；query 类型名取契约 request_type。
             "udc.enum.category.delete": {

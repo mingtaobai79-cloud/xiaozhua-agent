@@ -556,3 +556,38 @@ def test_category_delete_absent_readbacks_against_sample_shapes():
                         request_body={"query": "m", "variables": {"params0": {"id": "777"}}},
                         fetch=None, post=lambda p, b: _gql(tree2), application_id=APP)
     assert got4["status"] == "MISMATCH"
+
+
+# ---------------------------------------------------------------- §19 分类 create 规格（hermes 裁定 id 单条件）
+def test_enum_category_create_uses_id_only_match():
+    reg = UdcOperationRegistry.default().all()
+    spec = reg["udc.enum.category.create"].readback
+    assert spec["path"].endswith("udcEnumCategorySearch")
+    assert spec["match"] == {"field": "id", "from": "response", "value": "$content"}, "只比 id，不拿 i18n name 比"
+    assert spec["expect"] == "exists"
+    cats = [{"id": "7826212895483268353", "name": "{\"zh\":\"审计分类\"}", "delete": False, "children": []}]
+    got = run_readback(reg["udc.enum.category.create"], response_body=_gql("7826212895483268353"),
+                       request_body={"query": "m", "variables": {"params0": {"name": "审计分类"}}},
+                       fetch=None, post=lambda p, b: _gql(cats), application_id=APP)
+    assert got["status"] == "VERIFIED" and got["present"] is True
+    got2 = run_readback(reg["udc.enum.category.create"], response_body=_gql("7826212895483268353"),
+                        request_body={"query": "m", "variables": {"params0": {"name": "审计分类"}}},
+                        fetch=None, post=lambda p, b: _gql([{"id": "111", "name": "{}"}]), application_id=APP)
+    assert got2["status"] == "MISMATCH"
+
+
+def test_option_set_category_create_uses_id_and_plain_name():
+    reg = UdcOperationRegistry.default().all()
+    spec = reg["udc.option_set.category.create"].readback
+    assert spec["list_path"] == "categories"
+    assert [(c["field"], c["value"]) for c in spec["match"]] == [("id", "$content"), ("name", "$request.name")]
+    tree = {"validate": True, "enums": None, "categories": [
+        {"id": "1274020635137434798", "name": "审计分类", "parentId": "0"}]}
+    got = run_readback(reg["udc.option_set.category.create"], response_body=_gql("1274020635137434798"),
+                       request_body={"query": "m", "variables": {"params0": {"name": "审计分类"}}},
+                       fetch=None, post=lambda p, b: _gql(tree), application_id=APP)
+    assert got["status"] == "VERIFIED"
+    got2 = run_readback(reg["udc.option_set.category.create"], response_body=_gql("1274020635137434798"),
+                        request_body={"query": "m", "variables": {"params0": {"name": "别的"}}},
+                        fetch=None, post=lambda p, b: _gql(tree), application_id=APP)
+    assert got2["status"] == "MISMATCH"
