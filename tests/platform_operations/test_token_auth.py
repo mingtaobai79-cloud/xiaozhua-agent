@@ -129,3 +129,33 @@ def test_empty_body_is_not_ok():
 
     got = ta.acquire_session("https://h.example.net", "u", "p", transport=transport)
     assert got["ok"] is False
+
+
+def test_http_403_is_reported_as_gateway_error_not_missing_cookie():
+    """nginx 403（/service/* 整段被挡）要报 HTTP 状态，不能说成「三件套 cookie 不齐」。"""
+    from components.platform_operations.token_auth import acquire_session
+    seen = {}
+
+    def tr(url, payload, timeout):
+        seen["url"] = url
+        return 403, {}, "<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>nginx</body></html>"
+
+    out = acquire_session("https://test2.example.com", "u", "p", transport=tr)
+    assert out["ok"] is False and out["http"] == 403
+    assert out["reason"].startswith("登录未成功：HTTP 403")
+    assert "不是 cookie 过期" in out["reason"]
+    assert "403 Forbidden" in out["reason"], "带上响应前 120 字便于排障"
+    assert out.get("http_error") is True
+    assert "三件套" not in out["reason"], "不能把网关 403 误报成 cookie 不齐"
+    assert "p" != out.get("password") and "password" not in out
+
+
+def test_http_200_without_cookies_still_reports_missing_cookie():
+    from components.platform_operations.token_auth import acquire_session
+
+    def tr(url, payload, timeout):
+        return 200, {}, '{"code":"BOOT_0000","status":0,"message":"SUCCESS","data":{"content":true}}'
+
+    out = acquire_session("https://test2.example.com", "u", "p", transport=tr)
+    assert out["ok"] is False and "三件套 cookie 不齐" in out["reason"]
+    assert out.get("http_error") is None

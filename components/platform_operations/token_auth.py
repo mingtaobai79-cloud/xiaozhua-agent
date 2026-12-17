@@ -145,7 +145,14 @@ def acquire_session(host: str, login_name: str, password: str, *, timeout: float
         "cookies": picked, "missing": missing,
     }
     if not ok:
-        if missing:
+        # 先看 HTTP 状态：网关 403/502 这类「请求根本没到登录接口」的情况，报「cookie 不齐」
+        # 会把人带偏（实测 2026-12-16 test2 /service/* 整段 nginx 403，三件套自然一个都拿不到）。
+        if status != 200:
+            snippet = " ".join(str(text or "").split())[:120]
+            out["reason"] = (f"登录未成功：HTTP {status}（网关/权限报错，请求可能没到登录接口；"
+                             f"不是 cookie 过期）" + (f"；响应前 120 字：{snippet}" if snippet else ""))
+            out["http_error"] = True
+        elif missing:
             out["reason"] = "登录未成功：三件套 cookie 不齐 " + ",".join(missing)
         elif not json_ok:
             out["reason"] = f"登录未成功：响应不是 JSON 对象（http={status}）"

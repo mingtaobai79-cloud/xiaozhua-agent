@@ -41,6 +41,12 @@ if s["ok"]:
 处置：两处都填真实 host（都不进 git）；或删掉/更新 `~/.xiaozhua/config/environments.local.yaml` 里过期的 `gateway_base`。
 装机副本被 installer 重装覆盖回占位符的风险见 `docs/audit/KNOWN-ISSUES.md`。
 
+## 排障：`acquire_session` 返回 `ok=False` 怎么读 `reason`
+
+- **`登录未成功：HTTP 403/502 …（网关/权限报错…；不是 cookie 过期）`**：`/service/*` 整段被 nginx 挡了（2026-12-16 test2 实测：根路径 `/` 和登录页 JS 200，但 `/service/ctp-user/auth/token` 与所有业务接口 403，浏览器同源 fetch 也 403）→ 找平台侧解封/查 ACL/入口，换 UA 或续期都没用。此类返回额外带 `http_error=True` 与响应前 120 字。
+- **`三件套 cookie 不齐 …`（`http` 是 200）**：登录接口通了但 Set-Cookie 不全（或 `code != BOOT_0000` 另报）。
+- 只看 `ok` 不看 `reason` 会把网关 403 误当成凭据问题；判断依据是 `out['http']`。
+
 ## 红线
 
 - **账号密码不入仓**：`config/environments*.yaml`、代码、测试、文档都只留占位符或环境变量名
