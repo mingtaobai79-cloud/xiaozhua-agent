@@ -135,3 +135,11 @@ _ARTIFACT_DEPENDENT_FILES = {
     "tests/udc/test_udc_facts_root_layout.py",
     "tests/udc/test_udc_facts_scale_table.py",
 }
+
+# 单测不依赖宿主系统代理开关（开发机上 sakuracat 常开着）：默认放开 proxy_guard；
+# 专门的 tests/platform_operations/test_proxy_guard.py 会 monkeypatch.delenv 自己测。
+@pytest.fixture(autouse=True)
+def _allow_proxy_in_tests(monkeypatch):
+    if not os.environ.get("XIAOZHUA_ALLOW_PROXY"):
+        monkeypatch.setenv("XIAOZHUA_ALLOW_PROXY", "1")
+

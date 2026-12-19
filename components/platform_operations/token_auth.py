@@ -125,6 +125,13 @@ def acquire_session(host: str, login_name: str, password: str, *, timeout: float
         raise ValueError(f"host 必须是 http(s):// 开头，收到 {base[:40]!r}")
     if not login_name or not password:
         raise ValueError("login_name / password 不能为空")
+    # 系统代理 preflight：代理开着时 /service/ctp-user/auth/token 也会被 nginx 403（2026-12-16 实测）
+    from components.platform_operations.proxy_guard import proxy_guard
+    proxy_block = proxy_guard(base)
+    if proxy_block:
+        return {"ok": False, "status": "BLOCKED_PROXY_ON", "reason": proxy_block,
+                "path": path, "http": None, "code": None,
+                "cookies": {}, "missing": list(COOKIE_NAMES)}
     payload = build_token_body(login_name, password, **body_kw)
     url = base + path
     send = transport or _http_post

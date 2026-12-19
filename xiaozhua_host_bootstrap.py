@@ -309,6 +309,7 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
           CHECK_FAILED    两步契约的前置校验（pre_check）判据不中 → 主写未发送
           CHECK_UNKNOWN   前置校验超时/网络错误 → 主写未发送，可安全重试
           TIMEOUT_UNKNOWN 主写（cdp 通道）超时 → 请求可能已落库，先回读再决定是否重发
+          BLOCKED_PROXY_ON 检测到系统/环境代理（getproxies() 非空）→ 一包未发；先关系统代理再跑 test2
         """
         from components.platform_operations.registry import UdcOperationRegistry
 
@@ -337,6 +338,13 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
                 return {"status": "DENIED",
                         "reason": "信封 body 必须是 dict（真 payload），拒绝发送"}
             payload = payload["body"]
+        # 系统代理 preflight（2026-12-17）：test2 走代理出口会整段 403 —— 两条通道都在发任何包之前查
+        # （含 pre_check 的 checkSchema；cdp 的 9222 浏览器同样吃系统代理）。
+        from components.platform_operations.proxy_guard import proxy_guard
+        proxy_block = proxy_guard(str(host) if (host and not cdp_port) else "xiaozhua-platform(cdp)")
+        if proxy_block:
+            return {"status": "BLOCKED_PROXY_ON", "operation": operation, "path": path,
+                    "note": proxy_block}
         def _pre_check(post_fn) -> dict[str, Any] | None:
             """两步契约的前置校验步（如 entity_rule 的 checkSchema）。
 
