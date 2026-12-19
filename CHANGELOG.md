@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 0.2.17 — 2026-12-17
+
+代理 preflight：系统代理没关就去打 test2 会全 `/service/*` 403 —— 现在在发包前拦下，直接告诉你先关代理。
+
+```
+proxy_guard   getproxies_registry() + getproxies_environment() 合并，只认 http/https；
+              XIAOZHUA_ALLOW_PROXY=1 才跳过（=0 不再遮蔽注册表代理，见 7061f64）
+udc_write     两通道（cdp / host+cookie）发任何包前查，含 pre_check 的 checkSchema；命中 → BLOCKED_PROXY_ON，零请求
+token_auth    acquire_session 同样拦，返回 status=BLOCKED_PROXY_ON 不回显密码
+```
+
 ## 0.2.16 — 2026-12-17
 
 写闭环收尾：契约 177 / 写 70 / 回读 35；带 builder 的 24 条写契约 19 条有机器可读回读，5 条账本写明 BLOCKED（`docs/audit/READBACK-BLOCKED.md` + 守卫测试）。
