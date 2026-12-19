@@ -78,7 +78,8 @@ CASES = {
                               ("appId", "entityId", "name", "caption", "dataType")),
     "dto_body": ({"app_id": int(APP[-10:]), "caption": "DTO",
                   "name": "SmokeDto",
-                  "attributes": [{"name": "f1", "caption": "字段1"}]}, None),
+                  "attributes": [{"name": "f1", "caption": "字段1"}],
+                  "app_guid": "smoke-guid"}, ("appGuid", "attributes")),
     "refer_config_body": ({"app_id": int(APP[-10:]), "entity_id": int(ENTITY),
                            "caption": "参照", "refer_type": "List",
                            "terminals": {"PC": {"config": {}, "display_name": []}}},
@@ -534,7 +535,7 @@ def test_dto_attribute_uses_notNull_not_isNotNull():
     """
     from xiaozhua_host_bootstrap import bootstrap
     dto = bootstrap()["dto_body"]("1", "D", "ZzDto",
-                                  [{"name": "f1", "caption": "F1", "notNull": True}])[0]
+                                  [{"name": "f1", "caption": "F1", "notNull": True}], "guidZz")
     attr = dto["attributes"][0]
     assert "isNotNull" not in attr, "平台字段叫 notNull，isNotNull 会被忽略"
     assert "notNull" in attr
@@ -546,7 +547,7 @@ def test_dto_attribute_keeps_parent_class_fields():
     """name / caption / dataType 来自父类 BaseUdcAttributeDto，必须保留。"""
     from xiaozhua_host_bootstrap import bootstrap
     d = bootstrap()["dto_body"]("1", "D", "ZzDto",
-                                [{"name": "f2", "caption": "字段2", "dataType": "INTEGER"}])[0]
+                                [{"name": "f2", "caption": "字段2", "dataType": "INTEGER"}], "guidZz")
     a = d["attributes"][0]
     assert a["name"] == "f2" and a["caption"] == "字段2" and a["dataType"] == "INTEGER"
     assert "dataTypeCategory" in a and "type" in a

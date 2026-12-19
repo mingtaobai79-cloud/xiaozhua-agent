@@ -12,7 +12,7 @@
 - 相关：`docs/audit/DESENSITIZE-DEBT.md` 已记录该脚本的域名配置化改动。
 
 
-## 2. `dto_body` 构造器与 `udcDataTransferObjectPost` 的 LIVE 写面不一致
+## 2. `dto_body` 构造器与 `udcDataTransferObjectPost` 的 LIVE 写面不一致（2026-12-17 已改，待真机复验）
 
 - 现象（2026-12-16 真机，样本 §7.3）：`dto_body` 的产物经 `udc_write` 发 `graphql?udcDataTransferObjectPost`
   报 `BOOT_3002 Failed to deserialize the value of property to type DataTransferObjectDto`。
@@ -27,6 +27,15 @@
 - 什么时候修：readback 这一轮收尾后单开一条（`fix(udc): dto_body 对齐 LIVE 写面`）：
   返回单对象 + 必填 `appGuid`，同步 `test_metadata_artifacts.py` 与 `test_mcp_tools_smoke.py` 的断言，再真机闭环。
 - 相关契约：`udc.custom_object.create`（`registry.py` 的 `body_builder="dto_body"`）。
+- **2026-12-17 已修（代码）**：`build_dto_with_attrs_body` / `dto_body` 改为返回**单个对象**并**必填 `app_guid`**：
+  `{appId(str), appGuid, name, caption, source, attributes}`（对齐 facts `custom-object/create.md` R-E3/R-E8；
+  旧的 `sourceId/isMetaData/isRoot/isCommandDto` 无 LIVE 依据已去掉）；缺/空 `app_guid` 直接 `ValueError`。
+  同步了 `test_metadata_artifacts` / `test_mcp_tools_smoke` / `test_mcp_metadata_tools` / `test_builder_output`
+  与 MCP 工具描述。**真机复验待 @cluade-code**（`dto_body → udc.custom_object.create` 应 `BOOT_0000`；
+  DTO 域无简单 API 读面就用 DB 直读 `udc_data_transfer_object` 落一行）。⚠ 附带发现：facts
+  `custom-object/fields.md` 记了读面 `udcDataTransferObjectSelectDtoGet`（`path{appId,id}`）与
+  `udcDataTransferObjectSearchListPost`（`body{appId}`）——claude §26 用 `Search/List/SearchNoPage` 试到
+  UnknownType 可能只是名字没对上，真机复验时顺手试一下这两个。
 
 ## 3. `udc.custom_object.delete` 的 `content` 不可信（双向）——已定论，无残留
 

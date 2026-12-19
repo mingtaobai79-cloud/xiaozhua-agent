@@ -77,7 +77,7 @@ MCP 工具总数          73
 | `xiaozhua_deploy_plan` | `application_id`, `entity_name`, `attributes` | `caption`, `stereotype`, `deploy_type` | 建实体四步部署方案（出 body） |
 | `xiaozhua_entity_attribute_body` | `application_id`, `entity_id`, `name`, `caption`, `data_type` | `order_no`, `column_name`, `not_null`, `max_length`, `min_length`, `decimal_digits`, `searchable`, `uniqueness`, `multi_select`, `relation_type`, `relation_app`, `relation_entity`, `description`, `extra` | 单个实体属性 create body（单对象，配 udc_write 用） |
 | `xiaozhua_index_body` | `caption`, `entity_id`, `field_ids` | — | 索引 body |
-| `xiaozhua_dto_body` | `app_id`, `caption`, `name`, `attributes` | — | DTO + 属性 body |
+| `xiaozhua_dto_body` | `app_id`, `caption`, `name`, `attributes`, `app_guid` | — | DTO + 属性 body |
 | `xiaozhua_refer_config_body` | `app_id`, `entity_id`, `caption`, `refer_type`, `terminals` | `group_id` | 实体参照配置 body |
 
 ### setting（16）

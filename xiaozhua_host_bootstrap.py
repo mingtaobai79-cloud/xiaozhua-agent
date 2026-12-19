@@ -550,9 +550,14 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
                                     order_no, enable, parent_id)
 
     def dto_body(app_id: int, caption: str, name: str,
-                 attributes: list[dict]) -> list[dict[str, Any]]:
+                 attributes: list[dict], app_guid: str) -> dict[str, Any]:
+        """DTO create body = **单个对象**（喂 udcDataTransferObjectPost；数组 → BOOT_3002）。
+
+        ★ app_guid 必填（取自 udc_application.guid，不是 appId；缺报 BOOT_1001）。
+        形状对齐 facts custom-object/create.md R-E3/R-E8：{appId, appGuid, name, caption, source, attributes}。
+        """
         from components.construction.metadata_artifacts import build_dto_with_attrs_body
-        return build_dto_with_attrs_body(app_id, caption, name, attributes)
+        return build_dto_with_attrs_body(app_id, caption, name, attributes, app_guid)
 
     def event_body(app_id: int, caption: str, event_name: str, dto_id: int) -> dict[str, Any]:
         from components.construction.metadata_artifacts import build_event_body

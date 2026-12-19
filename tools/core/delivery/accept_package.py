@@ -142,10 +142,10 @@ def main(argv: list[str]) -> int:
         "b['serial_section'](6,'SERIAL',fill_char='0')])\n"
         "out['scal']=b['scalability_field_body'](APP,1,'p','c')\n"
         "out['event']=b['event_data_body'](APP,'c','n',1,[{'outputName':'f','description':'d'}])\n"
-        "out['dto']=b['dto_body'](APP,'c','n',[{'name':'f','caption':'c','dataType':'STRING'}])\n"
+        "out['dto']=b['dto_body'](APP,'c','n',[{'name':'f','caption':'c','dataType':'STRING'}],G)\n"
         "assert out['scal']['dataTypeProperties']=='{}', 'props 缺省应为 {}'\n"
         "assert isinstance(out['event']['eventDataList'],list), 'eventDataList 必须是数组'\n"
-        "assert 'notNull' in out['dto'][0]['attributes'][0], 'dto 属性字段名应为 notNull'\n"
+        "assert 'notNull' in out['dto']['attributes'][0], 'dto 属性字段名应为 notNull'\n"
         "assert out['serial']['totalSize']==10, 'totalSize 应为各段之和'\n"
         "print('OK')\n"
     )

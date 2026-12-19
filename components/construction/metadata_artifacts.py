@@ -184,17 +184,26 @@ def build_enum_item_body(app_id: int, enum_id: int, caption: str,
 
 
 def build_dto_with_attrs_body(app_id: int, caption: str, name: str,
-                              attributes: list[dict[str, Any]],
-                              source: int = 5) -> list[dict[str, Any]]:
-    """DTO（数据转移对象）create body = **ArrayList 单元素**（对象形态报反序列化错，LIVE）。
+                              attributes: list[dict[str, Any]], app_guid: str,
+                              source: int = 5) -> dict[str, Any]:
+    """DTO（数据转移对象）create body = **单个对象**（喂 udcDataTransferObjectPost）。
 
+    ★ 2026-12-16 订正（真机样本 §7.3）：旧版返回「ArrayList 单元素」（还缺 appGuid）→ 平台报
+      ``BOOT_3002 Failed to deserialize the value ... to type DataTransferObjectDto``。
+      LIVE 写面是单个对象，核心槽位对齐 facts ``custom-object/create.md`` R-E3/R-E8：
+      ``{appId, appGuid, name, caption, source}`` —— **appGuid 必填**（取自 ``udc_application.guid``，
+      不是 appId；缺了报 BOOT_1001）。
     attributes 每条补 dataTypeCategory=0（消息类字段全库分布 4089/223/6）+
     type 默认 0；不注入 javaType（平台不认，报 dataTypeCategory must not be null）。
     ★ 空值约束字段名是 notNull（Boolean），不是 isNotNull ——
       BaseUdcAttributeDto 的字段是 private Boolean notNull，getter getNotNull()。
-    返回裸 list（平台 body 就是数组，不包一层对象）；source:5=微流程消息 DTO
-    （全库分布 {1,4,5}，事件监听走 5），事件与 DTO 同名配对。
+    source:5=微流程消息 DTO（全库分布 {1,4,5}，事件监听走 5），事件与 DTO 同名配对。
+    ⚠ attributes 在 udcDataTransferObjectPost 上是否真的落 udc_dto_attribute 未单独实测
+      （facts fields.md：字段走 udcDataTransferObjectUpdateDtoPost 全量替换语义）→
+      真机 DB 回读字段 0 条属平台语义，不是构造器形状问题。
     """
+    if app_guid is None or not str(app_guid).strip():
+        raise ValueError("DTO create 必填 appGuid（取自 udc_application.guid，不是 appId；缺报 BOOT_1001）")
     attrs = []
     for a in attributes:
         entry = {"name": a.get("name"), "caption": a.get("caption", a.get("name")),
@@ -203,9 +212,8 @@ def build_dto_with_attrs_body(app_id: int, caption: str, name: str,
                  "type": a.get("type", 0),
                  "notNull": bool(a.get("notNull") or a.get("isNotNull"))}
         attrs.append(entry)
-    return [{"appId": app_id, "caption": caption, "name": name, "source": source,
-             "sourceId": 0, "isMetaData": 1, "isRoot": 1, "isCommandDto": 0,
-             "attributes": attrs}]
+    return {"appId": str(app_id), "appGuid": str(app_guid), "name": name, "caption": caption,
+            "source": source, "attributes": attrs}
 
 
 def build_event_body(app_id: int, caption: str, event_name: str,

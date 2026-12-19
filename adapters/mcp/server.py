@@ -249,7 +249,9 @@ def build_tool_schemas(caps: dict[str, Callable]) -> list[dict]:
         "index_body": "索引（index）创建 body：caption + entity_id + field_ids。",
         "enum_body": "枚举（enum）创建 body：app_id + caption + name + order_no。",
         "enum_item_body": "枚举项创建 body。平台槽位：itemValue=枚举项值、parentId=上级项ID（顶层 \"0\"）。",
-        "dto_body": "DTO + 属性 的创建 body 列表（一次返回多个 body，按顺序提交）。",
+        "dto_body": ("DTO create body = 单个对象（喂 udcDataTransferObjectPost；数组会 BOOT_3002）。"
+                     "★ app_guid 必填（udc_application.guid，不是 appId）。"
+                     "DTO 字段落库走 udcDataTransferObjectUpdateDtoPost（全量替换语义）。"),
         "event_body": "事件（event）创建 body：app_id + caption + event_name + dto_id。",
         # ---- 2026-11-09 补齐：设置/实体/微流程/表达式/自定义页/SPI ----
         "enum_category_body": "枚举分组创建 body（ctp_enum_category，枚举三段写链第一段）。",

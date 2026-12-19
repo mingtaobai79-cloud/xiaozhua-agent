@@ -70,18 +70,20 @@ def test_enum_item_uses_item_value_and_parent_id():
     assert "caption" not in body
 
 
-def test_dto_body_is_array_single_element():
-    # 证据：body=ArrayList，元素 source:5（消息 DTO）+ attributes 不认 javaType
+def test_dto_body_is_single_object_with_app_guid():
+    # 证据（2026-12-16 样本 §7.3）：LIVE 写面是**单个对象**且要 appGuid —— list 会 BOOT_3002
+    # Failed to deserialize ... to type DataTransferObjectDto；facts custom-object/create.md R-E3/R-E8。
     body = build_dto_with_attrs_body(
         app_id=1, caption="订单审核事件", name="ddshsj",
-        attributes=[{"name": "orderStatus", "caption": "订单状态", "dataType": "STRING"}])
-    assert isinstance(body, list) and len(body) == 1
-    el = body[0]
-    for key in ("appId", "caption", "name", "source", "sourceId", "isMetaData",
-                "isRoot", "isCommandDto", "attributes"):
-        assert key in el, f"DTO 元素缺键：{key}"
-    assert el["source"] == 5 and el["sourceId"] == 0 and el["isMetaData"] == 1
-    attr = el["attributes"][0]
+        attributes=[{"name": "orderStatus", "caption": "订单状态", "dataType": "STRING"}],
+        app_guid="5958633360229354868")
+    assert isinstance(body, dict), "必须是单个对象（list → BOOT_3002）"
+    for key in ("appId", "appGuid", "caption", "name", "source", "attributes"):
+        assert key in body, f"DTO body 缺键：{key}"
+    assert body["appGuid"] == "5958633360229354868"
+    assert body["appId"] == "1" and body["source"] == 5
+    assert body["name"] == "ddshsj" and body["caption"] == "订单审核事件"
+    attr = body["attributes"][0]
     # 空值约束字段名叫 notNull（Boolean），不是 isNotNull ——
     # BaseUdcAttributeDto: private Boolean notNull; getNotNull() → Jackson key "notNull"
     for key in ("dataType", "dataTypeCategory", "type", "notNull"):
@@ -131,3 +133,11 @@ def test_artifacts_are_readonly_plan_not_executed():
     out = build_filter_plan_body("a", 1, 2, "g", "E", "c",
                                   conditions=[{"attribute_id": "1", "value": "X"}])
     assert out["readonly_plan"] is True
+
+
+def test_dto_body_rejects_missing_app_guid():
+    import pytest
+    for bad in ("", "   ", None):
+        with pytest.raises(ValueError) as ei:
+            build_dto_with_attrs_body(app_id=1, caption="c", name="n", attributes=[], app_guid=bad)
+        assert "appGuid" in str(ei.value)

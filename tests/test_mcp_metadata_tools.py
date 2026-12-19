@@ -43,7 +43,8 @@ CALLS = {
     "xiaozhua_enum_item_body": dict(
         app_id=APP_INT, enum_id=777, caption="待审批", item_value="0",
         enum_code="status_enum", order_no=1),
-    "xiaozhua_dto_body": dict(app_id=APP_INT, caption="采购DTO", name="PurchaseDTO", attributes=ATTRS),
+    "xiaozhua_dto_body": dict(app_id=APP_INT, caption="采购DTO", name="PurchaseDTO", attributes=ATTRS,
+                              app_guid="app-guid"),
     "xiaozhua_event_body": dict(app_id=APP_INT, caption="保存事件", event_name="onSave", dto_id=888),
     "xiaozhua_filter_plan_body": dict(
         app_name="demoapp", app_id=APP_INT, page_id=999, grid_suffix="main",
