@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 0.2.16 — 2026-12-17
+
+写闭环收尾：契约 177 / 写 70 / 回读 35；带 builder 的 24 条写契约 19 条有机器可读回读，5 条账本写明 BLOCKED（`docs/audit/READBACK-BLOCKED.md` + 守卫测试）。
+
+```
+readback      17 → 35/70：枚举项/批删、选项集(项/分类/批删)、分类、参数、字段集(含字段/删除)、
+              流水号、Excel 模板、二维码(deleteFlag:false)、索引(Long 读面)、预留组/方案、事件数据、
+              依赖 delete_by_id(absent, $app_id 生效)
+contracts     + setting.attribute_set.delete / attribute_set / parameter.delete / 分类两条删除 /
+              scalability 两条 / index.delete / qrcode.rule.delete；缩放两个 body_builder 对调修复
+verify        list_path 任意深度；GET 分支 {app} 占位 + match + [] 起步路径；$request 列表值任一命中
+pre_check     udc.entity.rule.publish 前置 checkSchema；CHECK_FAILED / CHECK_UNKNOWN 两通道一致
+token_auth    403/502 报 HTTP 状态+响应片段，不再误报“三件套 cookie 不齐”
+facts/audit   KNOWN-ISSUES #5（智能项目管理平台 RELEASE 构建 FAIL：2 条存量页面规则 ERROR，与 12 属性/12 列无关）
+              构建失败事实与“不能按 state 批量 publish”写进 deploy/build-chain.md §11
+```
+
 ## 0.2.15 — 2026-12-16
 
 写闭环第二批：回读 15→17/64，嵌套读面、前置校验、超时语义分清。
