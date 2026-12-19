@@ -12,7 +12,7 @@
 - 相关：`docs/audit/DESENSITIZE-DEBT.md` 已记录该脚本的域名配置化改动。
 
 
-## 2. `dto_body` 构造器与 `udcDataTransferObjectPost` 的 LIVE 写面不一致（2026-12-17 已改，待真机复验）
+## 2. `dto_body` 构造器与 `udcDataTransferObjectPost` 的 LIVE 写面不一致（2026-12-17 已改，**2026-12-18 真机复验通过**）
 
 - 现象（2026-12-16 真机，样本 §7.3）：`dto_body` 的产物经 `udc_write` 发 `graphql?udcDataTransferObjectPost`
   报 `BOOT_3002 Failed to deserialize the value of property to type DataTransferObjectDto`。
@@ -36,6 +36,13 @@
   `custom-object/fields.md` 记了读面 `udcDataTransferObjectSelectDtoGet`（`path{appId,id}`）与
   `udcDataTransferObjectSearchListPost`（`body{appId}`）——claude §26 用 `Search/List/SearchNoPage` 试到
   UnknownType 可能只是名字没对上，真机复验时顺手试一下这两个。
+- **2026-12-18 真机复验通过（claude）**：用 `build_body("udcDataTransferObjectPost", dto_body(...))` 包信封后 `udc.custom_object.create` → `BOOT_0000 content="<dto-id>"`；两条读面都通：
+  `udcDataTransferObjectSelectDtoGet`（变量类型 `…InputPath`，**用 `path:` 不是 `body:`**）返回单对象；
+  `udcDataTransferObjectSearchListPost`（body `{"params":{"appId":…}}`；顶层 `{appId}` 不过滤）返回本 app 列表。
+  删后 SearchList n 2→1、DB `udc_data_transfer_object` 无该行、`udc_dto_attribute` 该 dto_id 0 行 —— 清理干净、终态回基线。
+  已据此登记两条 readback（create: SelectDtoGet object `id+name`；delete: SearchListPost absent `id`），
+  欠账 5→4。⚠ 裸 body 直接喂 `udc_write` 会 `GraphQL-3001 Invalid Syntax`（要 `build_body` 包信封），
+  已写进 `dto_body` docstring / MCP 描述。
 
 ## 3. `udc.custom_object.delete` 的 `content` 不可信（双向）——已定论，无残留
 

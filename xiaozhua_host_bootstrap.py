@@ -555,6 +555,9 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
 
         ★ app_guid 必填（取自 udc_application.guid，不是 appId；缺报 BOOT_1001）。
         形状对齐 facts custom-object/create.md R-E3/R-E8：{appId, appGuid, name, caption, source, attributes}。
+        ⚠ 本工具返回 raw body；喂 udc_write 的 graphql 契约要先包查询信封：
+          body=build_body("udcDataTransferObjectPost", 本函数返回值)
+          —— 直接传裸 body 会 GraphQL-3001 Invalid Syntax（2026-12-18 实测）。
         """
         from components.construction.metadata_artifacts import build_dto_with_attrs_body
         return build_dto_with_attrs_body(app_id, caption, name, attributes, app_guid)

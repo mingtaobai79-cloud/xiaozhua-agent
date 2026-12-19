@@ -886,3 +886,61 @@ def test_registry_dependency_delete_by_id_absent_readback():
     got2 = run_readback(c, response_body=_gql(0), request_body=req, fetch=None,
                         post=lambda p, b: _gql(rows), application_id=APP)
     assert got2["status"] == "MISMATCH" and got2["present"] is True
+
+
+# ---------------------------------------------------------------- 2026-12-18 DTO 读面（SelectDtoGet / SearchListPost）
+def test_registry_custom_object_readbacks_use_path_and_params_wrapper():
+    reg = UdcOperationRegistry.default().all()
+    cr = reg["udc.custom_object.create"].readback
+    assert cr["path"].endswith("udcDataTransferObjectSelectDtoGet")
+    assert cr["kind"] == "object"
+    q = cr["body"]["query"]
+    assert "udcDataTransferObjectSelectDtoGetInputPath" in q and "(path: $params0)" in q, "用 path: 不是 body:"
+    assert cr["body"]["variables"]["params0"] == {"appId": "$app_id", "id": "$content"}
+    assert [(c["field"], c["value"]) for c in cr["match"]] == [("id", "$content"), ("name", "$request.name")]
+
+    de = reg["udc.custom_object.delete"].readback
+    assert de["path"].endswith("udcDataTransferObjectSearchListPost")
+    assert de["body"]["variables"]["params0"] == {"params": {"appId": "$app_id"}}, "必须 params 包裹"
+    assert "udcDataTransferObjectSearchListPostInputBody" in de["body"]["query"]
+    assert de["match"] == {"field": "id", "from": "request", "value": "$request.id"}
+    assert de["expect"] == "absent"
+    rules = " ".join(reg["udc.custom_object.delete"].verification_rules)
+    assert "1154" in rules, "顶层 {appId} 不过滤的坑要写进规则"
+
+
+def test_custom_object_create_readback_against_select_dto_shape():
+    reg = UdcOperationRegistry.default().all()
+    dto = {"id": "4850834781070888527", "name": "xzhAuditDto", "caption": "审计DTO",
+           "source": "MICRO_FLOW_MESSAGE", "attributes": []}
+    got = run_readback(reg["udc.custom_object.create"], response_body=_gql("4850834781070888527"),
+                       request_body={"query": "mutation", "variables": {"params0": {
+                           "name": "xzhAuditDto", "caption": "审计DTO"}}},
+                       fetch=None, post=lambda p, b: _gql(dto), application_id=APP)
+    assert got["status"] == "VERIFIED" and got["present"] is True
+    got2 = run_readback(reg["udc.custom_object.create"], response_body=_gql("4850834781070888527"),
+                        request_body={"query": "mutation", "variables": {"params0": {"name": "别的"}}},
+                        fetch=None, post=lambda p, b: _gql(dto), application_id=APP)
+    assert got2["status"] == "MISMATCH"
+
+
+def test_custom_object_delete_readback_absent_and_wrapper_sent():
+    reg = UdcOperationRegistry.default().all()
+    seen = {}
+
+    def _post(path, body):
+        seen.update(body)
+        return _gql([{"id": "111", "name": "xzhVerifyEvent"}])   # 删后只剩旧残留
+
+    got = run_readback(reg["udc.custom_object.delete"], response_body=_gql(1),
+                       request_body={"query": "mutation", "variables": {"params0": {
+                           "appId": APP, "id": "4850834781070888527"}}},
+                       fetch=None, post=_post, application_id=APP)
+    assert got["status"] == "VERIFIED" and got["present"] is False and got["list_len"] == 1
+    assert seen["variables"]["params0"] == {"params": {"appId": APP}}
+    got2 = run_readback(reg["udc.custom_object.delete"], response_body=_gql(0),
+                        request_body={"query": "mutation", "variables": {"params0": {
+                            "appId": APP, "id": "4850834781070888527"}}},
+                        fetch=None, post=lambda p, b: _gql([{"id": "4850834781070888527"}]),
+                        application_id=APP)
+    assert got2["status"] == "MISMATCH"

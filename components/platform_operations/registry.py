@@ -357,7 +357,11 @@ class UdcOperationRegistry:
              "★ 缺 id 时平台仍返回 BOOT_0000 但 content=0 —— 成功码不代表删掉了，必须回读",
              "★ content 不可信（双向，2026-12-16 实测）：同一 {appId,id} body 连发 3 次均 "
              "BOOT_0000 / content=0，但 DB 直读 udc_data_transfer_object 该 id 已不存在 → "
-             "content=0 可能是假阴性（行已删）；本域无查询 operation，判据只能是 DB 直读",
+             "content=0 可能是假阴性（行已删）",
+             '★ 2026-12-18 订正（claude 真机）：本域**有**查询 op —— udcDataTransferObjectSearchListPost'
+             '（body 必须 {"params":{"appId":…}}；顶层 {"appId":…} 不过滤、返回全 app 1154 条）与 '
+             "udcDataTransferObjectSelectDtoGet（path {appId,id}，变量类型 …InputPath）；"
+             "删后 absent 回读已用 SearchListPost（n 2→1）",
              "★ 无批量删除 operation（探测 40+ 候选全 FieldUndefined）",
              "写操作：须显式 WriteScope"),
             )
@@ -368,7 +372,9 @@ class UdcOperationRegistry:
             [dict(co_base, operation="(no graphql query op)",
                   evidence="平台**无**自定义对象查询 operation：探测 40+ 候选全 FieldUndefined")],
             ("app_id",),
-            ("列表读取走 DB 而非 API —— 这是平台事实，不是能力缺失",
+            ("列表读取走 DB 而非 API —— 这是旧记载；★ 2026-12-18 订正（claude 真机）：查询 op 存在，"
+             "udcDataTransferObjectSearchListPost（body {params:{appId}} → 本 app 列表）/ "
+             "udcDataTransferObjectSelectDtoGet（path {appId,id} → 单对象含 attributes）；DB 直读仍是兜底",
              "★ 删除前必须做引用分析（微流程/页面规则会引用这些对象）"),
             )
         # ---- 选项集 / 参数 / 流水号（2026-10-21 加；证据 = core/facts/udc/setting/ 下对应目录）
@@ -1761,6 +1767,39 @@ class UdcOperationRegistry:
                         "params": {"appId": "$app_id"},
                         "sort": {"orders": [{"direction": "ASC", "property": "createTime"}]},
                     }},
+                },
+                "match": {"field": "id", "from": "request", "value": "$request.id"},
+                "expect": "absent",
+            },
+            # 2026-12-18 真机（claude，§30）：DTO 读面 = udcDataTransferObjectSelectDtoGet，
+            # GraphQL 变量类型 udcDataTransferObjectSelectDtoGetInputPath、参数名是 **path** 不是 body
+            # （用 …InputBody 报 UnknownType）；params0={appId,id}，kind=object，content 是 DTO 单对象。
+            "udc.custom_object.create": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcDataTransferObjectSelectDtoGet",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcDataTransferObjectSelectDtoGetInputPath) "
+                              "{ data0: udcDataTransferObjectSelectDtoGet(path: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"appId": "$app_id", "id": "$content"}},
+                },
+                "kind": "object",
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "name", "from": "request", "value": "$request.name"},
+                ],
+                "expect": "exists",
+            },
+            # 2026-12-18 真机：删 DTO 后 absent 用 udcDataTransferObjectSearchListPost（列表 n 2→1）。
+            # ★ body 必须 {"params":{"appId":"$app_id"}} —— 顶层 {"appId":…} 不过滤、返回全 app 1154 条。
+            "udc.custom_object.delete": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcDataTransferObjectSearchListPost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcDataTransferObjectSearchListPostInputBody) "
+                              "{ data0: udcDataTransferObjectSearchListPost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"params": {"appId": "$app_id"}}},
                 },
                 "match": {"field": "id", "from": "request", "value": "$request.id"},
                 "expect": "absent",
