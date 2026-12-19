@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 0.2.18 — 2026-12-18
+
+DTO 对齐 + 微流程删除面；回读 39/71、账本欠账 3 条（builder 21/24）。
+
+```
+dto_body       改为单对象 + 必填 appGuid（对齐 LIVE 写面，KNOWN-ISSUES #2 已修并真机复验）
+dto readback   udc.custom_object.create → SelectDtoGet(path:)；delete → SearchListPost(params 包裹)
+microflow      + udc.microflow.delete 契约；create/delete 走 findById 回读（真机 VERIFIED，物理删）
+ledger         READBACK-BLOCKED 5 → 3：剩 deploy 不可删 / dependency 计数无唯一键 / refer.update 无样本
+```
+
 ## 0.2.17 — 2026-12-17
 
 代理 preflight：系统代理没关就去打 test2 会全 `/service/*` 403 —— 现在在发包前拦下，直接告诉你先关代理。
