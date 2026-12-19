@@ -14,17 +14,24 @@ PROXY = {"http": "http://127.0.0.1:12450", "https": "http://127.0.0.1:12450",
          "ftp": "http://127.0.0.1:12450"}
 
 
+def _patch_proxies(monkeypatch, registry: dict, environment: dict | None = None):
+    monkeypatch.setattr(urllib.request, "getproxies_registry", lambda: dict(registry),
+                        raising=False)
+    monkeypatch.setattr(urllib.request, "getproxies_environment",
+                        lambda: dict(environment or {}), raising=False)
+
+
 @pytest.fixture
 def proxy_on(monkeypatch):
     """把宿主代理「开」起来（不依赖本机真实设置），并去掉测试默认的逃生阀。"""
     monkeypatch.delenv("XIAOZHUA_ALLOW_PROXY", raising=False)
-    monkeypatch.setattr(urllib.request, "getproxies", lambda: dict(PROXY))
+    _patch_proxies(monkeypatch, PROXY)
 
 
 @pytest.fixture
 def proxy_off(monkeypatch):
     monkeypatch.delenv("XIAOZHUA_ALLOW_PROXY", raising=False)
-    monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
+    _patch_proxies(monkeypatch, {})
 
 
 # ---------------------------------------------------------------- proxy_guard 纯函数
@@ -45,10 +52,50 @@ def test_allow_env_escape_hatch(proxy_on, monkeypatch):
 
 
 def test_env_proxy_style_dict_also_blocked(proxy_on, monkeypatch):
-    """getproxies() 还会读 HTTP_PROXY/HTTPS_PROXY 环境变量；只有 https 也拦。"""
-    monkeypatch.setattr(urllib.request, "getproxies", lambda: {"https": "http://10.0.0.9:8080"})
+    """HTTP_PROXY/HTTPS_PROXY 环境变量也要拦；只有 https 也拦。"""
+    _patch_proxies(monkeypatch, {}, {"https": "http://10.0.0.9:8080"})
     reason = pg.proxy_guard("https://platform.example.test")
     assert reason and "http://10.0.0.9:8080" in reason
+
+
+def test_allow_proxy_zero_does_not_shadow_registry_proxy(proxy_on, monkeypatch):
+    """★ 回归（claude 抓到的边界 bug）：XIAOZHUA_ALLOW_PROXY=0 不是逃生阀，也不能把代理「遮没」。
+
+    urllib 的 getproxies_environment() 会把 *_proxy 结尾的环境变量当代理条目 →
+    ALLOW_PROXY=0 会产出 {"xiaozhua_allow": "0"} 的非空 dict，Windows 版 getproxies()
+    因此直接返回它、**不再读注册表** → 旧实现读到 http/https 都空就放行了。
+    """
+    monkeypatch.setenv("XIAOZHUA_ALLOW_PROXY", "0")
+    _patch_proxies(monkeypatch, PROXY, {"xiaozhua_allow": "0"})
+    reason = pg.proxy_guard("https://platform.example.test")
+    assert reason and "http://127.0.0.1:12450" in reason, "ALLOW=0 时仍必须拦住"
+
+
+@pytest.mark.parametrize("val", ["", "0", "false", "no", "off"])
+def test_falsy_allow_values_do_not_enable_escape_hatch(proxy_on, monkeypatch, val):
+    monkeypatch.setenv("XIAOZHUA_ALLOW_PROXY", val)
+    _patch_proxies(monkeypatch, PROXY, {"xiaozhua_allow": val} if val else {})
+    assert pg.proxy_guard("https://platform.example.test"), f"{val!r} 不该放开"
+
+
+def test_real_getproxies_environment_shadow_is_filtered():
+    """用真 urllib 函数复现遮蔽：env 里只有 xiaozhua_allow_proxy 时，注册表代理仍要被读到。"""
+    real_env = urllib.request.getproxies_environment
+    real_reg = getattr(urllib.request, "getproxies_registry", None)
+    if real_reg is None:
+        pytest.skip("非 Windows：没有 getproxies_registry")
+    import os as _os
+    saved = _os.environ.pop("XIAOZHUA_ALLOW_PROXY", None)
+    try:
+        _os.environ["XIAOZHUA_ALLOW_PROXY"] = "0"
+        raw_env = real_env()
+        assert "xiaozhua_allow" in raw_env, "urllib 真会把 ALLOW_PROXY 当代理条目（bug 的来源）"
+        det = pg._detect_proxies()
+        assert "xiaozhua_allow" not in det, "过滤后不许留非 http/https 键"
+    finally:
+        _os.environ.pop("XIAOZHUA_ALLOW_PROXY", None)
+        if saved is not None:
+            _os.environ["XIAOZHUA_ALLOW_PROXY"] = saved
 
 
 @pytest.mark.parametrize("host", [

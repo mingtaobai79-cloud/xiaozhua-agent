@@ -46,7 +46,7 @@ if s["ok"]:
 - **`登录未成功：HTTP 403/502 …（网关/权限报错…；不是 cookie 过期）`**：`/service/*` 整段被 nginx 挡了（2026-12-16 test2 实测：根路径 `/` 和登录页 JS 200，但 `/service/ctp-user/auth/token` 与所有业务接口 403，浏览器同源 fetch 也 403）→ 找平台侧解封/查 ACL/入口，换 UA 或续期都没用。此类返回额外带 `http_error=True` 与响应前 120 字。
 - **`三件套 cookie 不齐 …`（`http` 是 200）**：登录接口通了但 Set-Cookie 不全（或 `code != BOOT_0000` 另报）。
 - 只看 `ok` 不看 `reason` 会把网关 403 误当成凭据问题；判断依据是 `out['http']`。
-- **test2 `/service/*` 整段 403 先查系统代理**（2026-12-16/17 实测根因）：sakuracat 打开的是 Windows 系统代理（注册表 `ProxyEnable=1` / `ProxyServer=http://127.0.0.1:12450`），Python `urllib.request.getproxies()` 读的就是它，本仓 urllib 通道全走代理出口 → nginx 403（根路径/静态可能 200，`curl` 不读注册表所以看不出代理）。判据：`getproxies()=={}` 且 `ProxyEnable=0` 再跑 test2；推 GitHub 才开。`udc_write`（两通道，含 pre_check）与 `token_auth.acquire_session` 已有 preflight：命中返回 `BLOCKED_PROXY_ON`、一包不发；逃生阀 `XIAOZHUA_ALLOW_PROXY=1`（`components/platform_operations/proxy_guard.py`）。
+- **test2 `/service/*` 整段 403 先查系统代理**（2026-12-16/17 实测根因）：sakuracat 打开的是 Windows 系统代理（注册表 `ProxyEnable=1` / `ProxyServer=http://127.0.0.1:12450`），Python `urllib.request.getproxies()` 读的就是它，本仓 urllib 通道全走代理出口 → nginx 403（根路径/静态可能 200，`curl` 不读注册表所以看不出代理）。判据：`getproxies()=={}` 且 `ProxyEnable=0` 再跑 test2；推 GitHub 才开。`udc_write`（两通道，含 pre_check）与 `token_auth.acquire_session` 已有 preflight：命中返回 `BLOCKED_PROXY_ON`、一包不发；逃生阀 `XIAOZHUA_ALLOW_PROXY=1`（`components/platform_operations/proxy_guard.py`）。⚠ 只有 `=1/true/yes/on` 才放开；`=0`（或空/false）时**必须照常拦**——别直接 `getproxies()` 返回 dict 就用：urllib 把任何 `*_proxy` 结尾的环境变量当代理条目（`ALLOW_PROXY=0` → `{'xiaozhua_allow': '0'}`），Windows 版会因此不再读注册表、把真代理遮没；`_detect_proxies()` 分开取 registry+environment 并按 http/https 过滤。
 
 ## 红线
 

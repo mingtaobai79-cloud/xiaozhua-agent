@@ -48,6 +48,42 @@ def _is_exempt(host: str) -> bool:
     return any(name == d.lstrip(".") or name.endswith("." + d.lstrip(".")) for d in _DOC_DOMAINS)
 
 
+_PROXY_SCHEMES = ("http", "https")
+
+
+def _detect_proxies() -> dict[str, str]:
+    """读系统/环境代理，**按 scheme 过滤**（只认 http/https）。
+
+    ★ 不能直接用 ``urllib.request.getproxies()`` 的返回值：Windows 版实现是
+    ``getproxies_environment() or getproxies_registry()``，而 ``getproxies_environment()``
+    会把**任何** ``*_proxy`` 结尾的环境变量当代理条目（如 ``XIAOZHUA_ALLOW_PROXY=0`` →
+    ``{"xiaozhua_allow": "0"}``）——非空就把注册表里的真代理整个遮掉，导致「设了
+    ALLOW_PROXY=0 本意是别放开，反而绕过了代理拦截」。这里分开取再按 http/https 过滤。
+    """
+    out: dict[str, str] = {}
+    reg_fn = getattr(urllib.request, "getproxies_registry", None)
+    env_fn = getattr(urllib.request, "getproxies_environment", None)
+    if reg_fn is not None or env_fn is not None:
+        if reg_fn is not None:
+            try:
+                out.update({k: v for k, v in (reg_fn() or {}).items()
+                            if k in _PROXY_SCHEMES and v})
+            except Exception:
+                pass
+        if env_fn is not None:
+            try:  # 环境变量优先于注册表（与 urllib 语义一致）
+                out.update({k: v for k, v in (env_fn() or {}).items()
+                            if k in _PROXY_SCHEMES and v})
+            except Exception:
+                pass
+        return out
+    try:
+        raw = urllib.request.getproxies() or {}
+    except Exception:
+        return {}
+    return {k: v for k, v in raw.items() if k in _PROXY_SCHEMES and v}
+
+
 def proxy_guard(host: str) -> str | None:
     """返回拦截原因（检测到代理且目标不是本机/文档域名），放行返回 None。"""
     if str(os.environ.get(ALLOW_ENV, "")).strip().lower() in _TRUTHY:
@@ -55,8 +91,8 @@ def proxy_guard(host: str) -> str | None:
     if _is_exempt(host):
         return None
     try:
-        proxies = urllib.request.getproxies() or {}
-    except Exception:  # getproxies 自身出错不拦（不因读不到系统设置锁死写通道）
+        proxies = _detect_proxies()
+    except Exception:  # 读不到系统设置时不拦（不锁死写通道）
         return None
     http_p = proxies.get("http") or ""
     https_p = proxies.get("https") or ""
