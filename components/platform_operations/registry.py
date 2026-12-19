@@ -1746,6 +1746,25 @@ class UdcOperationRegistry:
                 "match": {"field": "id", "from": "response", "value": "$content"},
                 "expect": "exists",
             },
+            # 依赖域（§26 读面实测 n=44；frontend-extraction 记 paramsType=
+            # udcApplicationDependentApplicationSelectByConditionPostInputBody）：
+            # 读面 params0={params:{appId}, sort:{orders:[{direction:ASC,property:createTime}]}}；
+            # 删依赖 udc.dependency.delete_by_id 的 body 是 {params0:{id}} → match id==$request.id, absent。
+            "udc.dependency.delete_by_id": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcApplicationDependentApplicationSelectByConditionPost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcApplicationDependentApplicationSelectByConditionPostInputBody) "
+                              "{ data0: udcApplicationDependentApplicationSelectByConditionPost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {
+                        "params": {"appId": "$app_id"},
+                        "sort": {"orders": [{"direction": "ASC", "property": "createTime"}]},
+                    }},
+                },
+                "match": {"field": "id", "from": "request", "value": "$request.id"},
+                "expect": "absent",
+            },
             # 真机样本 §7.1（2026-12-16）：事件回读只有 udcEventGet 有效（单对象，不是列表）；
             # udcEventListPost 行为不稳定（同一 body 有时 BOOT_0000 []、有时 BOOT_3000），不能用。
             # content 为 null = 已删（expect absent 判据）。双条件：id + name（写请求 params0.name）。

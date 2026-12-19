@@ -52,3 +52,26 @@
 - 什么时候修：分发/安装链下一次变更时，统一「仓库 local 优先于装机副本」或给 installer 生成带时间戳的副本并在读取时按 mtime 取新；
   同时给 `config_env` 补一条两层冲突的测试。
 - 相关：`docs/operation-contracts/gateway/token-auth.md` 的排障段。
+
+## 5. RELEASE 构建被 2 条**存量**页面规则 ERROR 拦下（2026-12-16，智能项目管理平台 test2）
+
+- 背景：给实体的 12 条新增属性（6 实体 × `business_id`/`batch_id`，设计态 `udc_attribute` 12/12、
+  物理列 12/12 已由手工 `ALTER TABLE` 加上）走正规路径时，按用户授权跑了一次
+  `udc.deploy.deploy_normal`（RELEASE / ALL / ALL，`udc_write(..., confirm=True)`）。
+- 结果：`LIVE_ATTEMPTED`，取到 deployId；日志走完「应用元数据准备 → 一致性检测各任务」后
+  **`[ERROR] 发布失败: Business Error[一致性检测未通过]`**（`AbstractDeployService.doParallel:242`），
+  `udc_deploy_record.state=2`。
+- 失败原因：`udcApplicationSearchDetectionPost` 共 **429 条**（427 WARN + **2 ERROR**），两条 ERROR
+  都是**存量**页面规则问题，码值 `UDC_MICRO_FLOW_04008`：
+  1) Page Rule [提交记录] 节点 [微流程(1)] ——「调用的微流程不是正式态」（微流程 `state` 仍为 DRAFT/10；
+     facts 记过 create 传 `state:20` 也会落 10，必须另行 publish）；
+  2) Page Rule [面板初始化执行(PC)] 节点 [符合条件即进入该分支] ——「表达式中使用的页面元素已不存在」
+     （页面规则表达式悬空引用，属设计态数据）。
+- **与本次属性/物理列无关**：引用这 6 个实体或 `business_id`/`batch_id` 的检测条目 **0 条**。
+- 为什么不本轮修：修这两条要么 publish 一个 DRAFT 微流程（`xiaozhua_microflow_publish`，设计态写），
+  要么改/下线页面规则表达式（仓内没有现成工具）——都要单独授权，且会动存量业务配置。
+- 现状：按「FAIL 即停」没重试构建；**运行态元数据未刷新、页面可用性未验**（如实记 BLOCKED，不冒充通过）。
+- 什么时候修：拿到授权后，先只读取证定位 mid 与悬空元素名 → publish 该微流程 → 修/下线规则 →
+  重跑一次 RELEASE 构建。**绝不能按 `udc_microflow_info.state` 批量 publish**（该应用 state 全 10），
+  必须先从页面设计器确认具体 mid。
+- 相关：`core/facts/deploy/build-chain.md §11`；样本（仓外）§28。

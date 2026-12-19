@@ -863,3 +863,26 @@ def test_scalability_group_create_readback_nested_under_options_array():
                         request_body={"query": "m", "variables": {"params0": {"prefix": "xzhP"}}},
                         fetch=_get_fetch({"nope": []}), post=None, application_id=APP)
     assert got3["status"] == "FAILED"
+
+
+# ---------------------------------------------------------------- §26 依赖 delete_by_id absent 规格
+def test_registry_dependency_delete_by_id_absent_readback():
+    reg = UdcOperationRegistry.default().all()
+    c = reg["udc.dependency.delete_by_id"]
+    spec = c.readback
+    assert spec["path"].endswith("udcApplicationDependentApplicationSelectByConditionPost")
+    assert "udcApplicationDependentApplicationSelectByConditionPostInputBody" in spec["body"]["query"]
+    assert spec["body"]["variables"]["params0"] == {
+        "params": {"appId": "$app_id"},
+        "sort": {"orders": [{"direction": "ASC", "property": "createTime"}]},
+    }
+    assert spec["match"] == {"field": "id", "from": "request", "value": "$request.id"}
+    assert spec["expect"] == "absent"
+    rows = [{"id": "1", "depAppName": "a"}, {"id": "44", "depAppName": "b"}]
+    req = {"query": "mutation", "variables": {"params0": {"id": "44"}}}
+    got = run_readback(c, response_body=_gql(1), request_body=req, fetch=None,
+                       post=lambda p, b: _gql(rows[:1]), application_id=APP)
+    assert got["status"] == "VERIFIED" and got["present"] is False and got["list_len"] == 1
+    got2 = run_readback(c, response_body=_gql(0), request_body=req, fetch=None,
+                        post=lambda p, b: _gql(rows), application_id=APP)
+    assert got2["status"] == "MISMATCH" and got2["present"] is True

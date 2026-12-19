@@ -139,3 +139,15 @@ LIVE 观测执行序列（19:05:16 发起 → 19:07:06 收敛，约 110s）：
 - front-detection：POST ×4（appId 形参确诊，count=0 = 明细已清）
 - Redis：nc+RESP 实测 KEYS/TTL/TYPE/HGET/GET/DBSIZE；BuildStatusDto + 5 阶段日志 hash 全量取回
 - 配额：javap checkTenantLicenseAppCount + RDS udc_application 全量 19 行
+
+## 11. 2026-12-16 LIVE：新增属性后的 RELEASE 构建（智能项目管理平台，一次，FAIL）
+
+- 对象：带 12 条新增属性（6 实体 × `business_id`/`batch_id`）的应用；设计态 `udc_attribute` 12/12、
+  物理列（手工 ALTER 所加）12/12；构建入口 `udc.deploy.deploy_normal`（GraphQL，RELEASE / ALL / ALL）。
+- 结果：返回 deployId（`LIVE_ATTEMPTED`），日志走完「应用元数据准备 → 一致性检测各任务」后
+  `[ERROR] 发布失败: Business Error[一致性检测未通过]`，`udc_deploy_record.state=2`。
+- 检测 429 条 = 427 WARN + **2 ERROR**，均 `UDC_MICRO_FLOW_04008` 的**存量页面规则**问题
+  （「调用的微流程不是正式态」/「表达式中使用的页面元素已不存在」）；引用这 12 属性/列的条目 **0**。
+- 结论：`app_deploy_body` / `udc.deploy.deploy_normal` 行为与契约一致（deployId、日志、检测、state 回写都对）；
+  构建没过是**前置门（一致性检测）**被存量设计数据拦下，不是属性/列导致。运行态未刷新、页面未验。
+- 非操作建议：修构建须先定位那两条页面规则（mid / 悬空元素名），别按 `state` 批量 publish。
