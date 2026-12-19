@@ -241,6 +241,22 @@ class UdcOperationRegistry:
             ("id",), ("返回完整 DTO 含 dataSchema", "回读锚点：写后必须用它核对"),
             )
 
+        contracts["udc.microflow.delete"] = UdcOperationContract(
+            "udc.microflow.delete", "POST", "udc/microflow/delete",
+            "body {\"id\": <微流程 id>}", "SingleResponse<Boolean>",
+            OperationStatus.OBSERVED, True,
+            [dict(mf_rest_base, method="deleteById",
+                  evidence="docs/audit/artifacts/rest/ROUTES-udc.md:358（MicroFlowController /microflow/delete → deleteById）"
+                           " + docs/audit/mcp-setting-live-verification.md:189-198（入参 {id} → BOOT_0000 content=true，"
+                           "二次删 BOOT_4002，列表 545→124）"
+                           " + docs/audit/udc-semantics/CUSTOM-TRIGGER-JAVA-CONTRACT.md:296（设计态删除回读 get={}）")],
+            ("id",),
+            ("按 id 删除微流程（REST deleteById）：body {\"id\":…} → BOOT_0000 content=true；二次删报 BOOT_4002",
+             "删后回读 udc/microflow/findById/{id}（content 空/查无）；create 的回读也是这条",
+             "换源删: /microflow/delete-by-source-id；批删: /microflow/delete-by-ids（未登记）",
+             "写操作：须显式 WriteScope"),
+            )
+
         # ---- 枚举域写面（2026-10-20 加；证据 = core/facts/udc/enum/create.md +
         #      core/facts/udc/write-chain/enum-write-chain.md，全部 LIVE。
         #      三个写端点都是 GraphQL：POST /service/udc/graphql?<operationName>，
@@ -1802,6 +1818,20 @@ class UdcOperationRegistry:
                     "variables": {"params0": {"params": {"appId": "$app_id"}}},
                 },
                 "match": {"field": "id", "from": "request", "value": "$request.id"},
+                "expect": "absent",
+            },
+            # 微流程读面：GET /service/udc/microflow/findById/{id}（registry 的 udc.microflow.find_by_id 契约，
+            # 写后回读锚点；不存在回 BOOT_4002 或 content 空）。create: content=新 id；delete: 请求里的 id。
+            "udc.microflow.create": {
+                "method": "GET",
+                "path": "/service/udc/microflow/findById/{id}",
+                "id_from": "content",
+                "expect": "exists",
+            },
+            "udc.microflow.delete": {
+                "method": "GET",
+                "path": "/service/udc/microflow/findById/{id}",
+                "id_from": "request:id",
                 "expect": "absent",
             },
             # 真机样本 §7.1（2026-12-16）：事件回读只有 udcEventGet 有效（单对象，不是列表）；

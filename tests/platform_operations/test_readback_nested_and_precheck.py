@@ -944,3 +944,55 @@ def test_custom_object_delete_readback_absent_and_wrapper_sent():
                         fetch=None, post=lambda p, b: _gql([{"id": "4850834781070888527"}]),
                         application_id=APP)
     assert got2["status"] == "MISMATCH"
+
+
+# ---------------------------------------------------------------- 微流程删除契约 + findById 回读
+def test_registry_microflow_delete_contract_and_find_by_id_readbacks():
+    reg = UdcOperationRegistry.default().all()
+    d = reg["udc.microflow.delete"]
+    assert d.write is True and d.path == "udc/microflow/delete"
+    assert d.required_inputs == ("id",)
+    assert d.readback == {"method": "GET", "path": "/service/udc/microflow/findById/{id}",
+                          "id_from": "request:id", "expect": "absent"}
+    c = reg["udc.microflow.create"]
+    assert c.readback == {"method": "GET", "path": "/service/udc/microflow/findById/{id}",
+                          "id_from": "content", "expect": "exists"}
+
+
+def _rest(content, code="BOOT_0000"):
+    return {"code": code, "status": 0, "message": "SUCCESS", "data": {"content": content}}
+
+
+def test_microflow_create_readback_get_exists():
+    reg = UdcOperationRegistry.default().all()
+    seen = []
+
+    def fetch(path):
+        seen.append(path)
+        return _rest({"id": "-4544658532880917930", "name": "mf1"})
+
+    got = run_readback(reg["udc.microflow.create"], response_body=_rest("-4544658532880917930"),
+                       request_body={}, fetch=fetch, application_id=APP)
+    assert got["status"] == "VERIFIED" and got["present"] is True
+    assert seen == ["/service/udc/microflow/findById/-4544658532880917930"]
+    # 回读 content 空 → 没查到 → MISMATCH（不能冒充通过）
+    got2 = run_readback(reg["udc.microflow.create"], response_body=_rest("-4544658532880917930"),
+                        request_body={}, fetch=lambda p: _rest({}), application_id=APP)
+    assert got2["status"] == "MISMATCH"
+
+
+def test_microflow_delete_readback_get_absent():
+    reg = UdcOperationRegistry.default().all()
+    mid = "-4544658532880917930"
+    got = run_readback(reg["udc.microflow.delete"], response_body=_rest(True),
+                       request_body={"id": mid}, fetch=lambda p: _rest(None), application_id=APP)
+    assert got["status"] == "VERIFIED" and got["present"] is False
+    assert got["path"] == f"/service/udc/microflow/findById/{mid}"
+    got2 = run_readback(reg["udc.microflow.delete"], response_body=_rest(True),
+                        request_body={"id": mid},
+                        fetch=lambda p: _rest({"id": mid, "name": "还在"}), application_id=APP)
+    assert got2["status"] == "MISMATCH"
+    # 请求里没有 id → SKIPPED
+    got3 = run_readback(reg["udc.microflow.delete"], response_body=_rest(True), request_body={},
+                        fetch=lambda p: _rest(None), application_id=APP)
+    assert got3["status"] == "SKIPPED"
