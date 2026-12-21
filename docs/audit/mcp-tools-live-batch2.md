@@ -165,3 +165,11 @@ expression   1   expression_catalog
 
 其中 5 个是只出 body 不发请求的（`app_dependency_*` / `app_deploy_body` / `app_version_list`
 / `app_build_info` / `deploy_plan`），要验证得自己发，成本高于收益，暂列未跑。
+
+
+## 6. 2026-12-21 env 通道 + 自动 GraphQL 信封真机重放（test2 · datamigration 应用）
+
+- 通道：`udc_write(..., env="test2", confirm=True)` → `session_for_env` 命中 credential.file（`auth-login` 已换新三件套）。
+- 样本：`udc.enum.create`（`enum_body` 裸 DTO）→ `udc_write` 自动包 `udcEnumPostInputBody` 查询信封 → `BOOT_0000`，
+  回读 `udcEnumSearchNoPagePost` 命中 id+code（`VERIFIED`）；再 `udc.enum.batch_delete {ids:[id]}` → 同一读面 `absent`（`VERIFIED`）。
+- 结论：`env=` 通道、自动信封、读面回读三件在真机连通；`udc.enum.create/batch_delete` 闭环自建自删、无残留。
