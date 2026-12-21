@@ -49,20 +49,22 @@ def test_every_contract_body_builder_names_real_tool():
     assert not bad, bad
 
 
-def test_unbound_body_tools_are_exactly_the_known_two():
-    """24 个 *_body 工具里只剩 2 个未绑，且必须是这两个（有记录的原因）。"""
+def test_every_body_tool_is_bound_to_a_contract():
+    """25 个 *_body 工具全部有契约可发（2026-12-21 收口：不再有未绑的 body 工具）。"""
     caps = bootstrap(allow_network=False, credential_file=None)
     body_tools = {k for k in caps if k.endswith("_body")}
     reg = UdcOperationRegistry.default().all()
     bound = {c.body_builder for c in reg.values() if c.body_builder}
-    assert body_tools - bound == {"entity_rule_body", "filter_plan_body"}
-    # entity_rule_body：两步流程（checkSchema -> create），单步 builder 不能绑
-    assert reg["udc.entity.rule.publish"].body_builder == ""
-    # filter_plan_body：工具状态 UNVERIFIED，本批只离线构造校验
-    assert reg["udc.filter.plan.create"].body_builder == ""
+    assert body_tools - bound == set(), f"未绑的 *_body 工具：{sorted(body_tools - bound)}"
+    # entity_rule_body：raw，udc_write 会自动走 pre_check（checkSchema）→ create
+    assert reg["udc.entity.rule.publish"].body_builder == "entity_rule_body"
+    assert reg["udc.entity.rule.publish"].builder_output == "raw"
+    # filter_plan_body：envelope，{"operation","body"} 直接喂 udc_write
+    assert reg["udc.filter.plan.create"].body_builder == "filter_plan_body"
+    assert reg["udc.filter.plan.create"].builder_output == "envelope"
 
 
-def test_filter_plan_and_rule_contracts_are_registered_but_unbound():
+def test_filter_plan_and_rule_contracts_are_registered_and_bound():
     reg = UdcOperationRegistry.default().all()
     assert "udc.filter.plan.create" in reg
     assert "udc.entity.rule.publish" in reg

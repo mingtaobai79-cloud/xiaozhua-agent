@@ -1361,7 +1361,8 @@ class UdcOperationRegistry:
              {"source": "skills/02-udc/xiaozhua-udc-design-time-build/SKILL.md:262",
               "evidence_level": "LIVE"}],
             verification_rules=("UNVERIFIED：builder docstring 记 LIVE 探针坐实（数字码 planType、双 udc 前缀），"
-                                "但工具状态仍是 UNVERIFIED，本批不绑 body_builder，只做离线构造校验",
+                                "body_builder=filter_plan_body（envelope，可直接喂 udc_write），"
+                                "契约状态仍为 UNVERIFIED（未做终态真机复跑）",
                                 "写面收数字码 planType（0=FILTER 隐藏 / 2=LIST 可见），响应回读枚举名，"
                                 "DB 存数字码；设计器前端另走 GraphQL udcUdcRuntimeFilterPlanPost（字符串）——两条通道并存",
                                 "sourceId 必须 <page_id>_udcDataGridView_<grid_suffix>，拼错同样不可见"),
@@ -1381,8 +1382,8 @@ class UdcOperationRegistry:
                                 "校验不过不 create（平台本身不拦，会留一条空条件规则）",
                                 "state 默认 20（RELEASE）；写 10 的在 udcMicroflowSearchEntityRulePost 查不到",
                                 "★两步已落到契约的 pre_check：udc_write 先发 checkSchema，判据不全中返回 "
-                                "CHECK_FAILED 且**不执行主写**；不绑 body_builder（entity_rule_body 是单步构造器，"
-                                "调用方自己组装 MicroFlowDto 后传给 udc_write）"),
+                                "CHECK_FAILED 且**不执行主写**；body_builder=entity_rule_body（raw），"
+                                "构造器产物直接传给 udc_write 即可走完 checkSchema → create"),
         )
         # ---- 写后回读规格（只登记有真实回读证据的；其余留给 SKIPPED）----
         # 指向不存在契约的条目一律加载期报错（静默失效已禁止）。
@@ -1934,9 +1935,12 @@ class UdcOperationRegistry:
             "setting.scalability.group.create": "scalability_field_body",
             "udc.dependency.create_batch": "app_dependency_body",
             "udc.deploy.deploy_normal": "app_deploy_body",
+            "udc.filter.plan.create": "filter_plan_body",
+            "udc.entity.rule.publish": "entity_rule_body",
         }, field="body_builder")
         # 输出形状：返回 {"operation","body"} 信封的构造器（其余默认 raw）。
-        for op_id in ("udc.deploy.deploy_normal", "udc.dependency.create_batch"):
+        for op_id in ("udc.deploy.deploy_normal", "udc.dependency.create_batch",
+                      "udc.filter.plan.create"):
             contracts[op_id] = replace(contracts[op_id], builder_output="envelope")
         return cls(contracts)
 

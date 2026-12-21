@@ -167,7 +167,9 @@ def test_entity_rule_publish_contract_has_pre_check():
     c = UdcOperationRegistry.default().get("udc.entity.rule.publish")
     assert c.pre_check == {"path": "udc/microflow/checkSchema",
                            "require": {"check": True, "errors": 0}}
-    assert c.write is True and c.body_builder == "", "两步契约不绑单步构造器"
+    assert c.write is True and c.body_builder == "entity_rule_body", \
+        "两步契约绑 raw 构造器（pre_check 负责先 checkSchema）"
+    assert c.builder_output == "raw"
 
 
 class _PF:

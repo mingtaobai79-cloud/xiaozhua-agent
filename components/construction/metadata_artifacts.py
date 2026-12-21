@@ -30,20 +30,6 @@ from __future__ import annotations
 import json
 from typing import Any
 
-SCHEMA_ID = "udc.construction.metadata-artifacts.v1"
-
-
-def _plan(body: Any, unknowns: list[str] | None = None, note: str = "") -> dict[str, Any]:
-    out: dict[str, Any] = {
-        "schema": SCHEMA_ID,
-        "readonly_plan": True,
-        "body": body,
-        "note": note,
-    }
-    if unknowns:
-        out["unknowns"] = unknowns
-    return out
-
 
 def build_index_body(caption: str, entity_id: int,
                      field_ids) -> dict[str, Any]:
@@ -398,8 +384,16 @@ def build_filter_plan_body(app_name: str, app_id: int, page_id: int,
         unknowns.append(
             "planType=0（FILTER）列表页方案区不可见（LIVE 对照：0=FILTER 隐藏 / 2=LIST 可见）；"
             "若需求是列表页可见的页面规则，用 planType=2")
-    return _plan(body, unknowns=unknowns,
-                 note="LIVE 探针 REST 写面：POST /service/udc/udc-runtime/filter-plan/create-new"
-                      "（须双 udc 前缀；单拼 /service/udc-runtime/... 报「服务不存在」）；"
-                      "planType 数字码 0/2（响应回读 FILTER/LIST）；content 属性 id 占位需宿主替换真实值；"
-                      "设计器前端另走 GraphQL udcUdcRuntimeFilterPlanPost（bundle 51796），两者并存不互换")
+    # 信封形状：udc_write 只认 {"operation","body"}，才能直接发出去
+    out: dict[str, Any] = {
+        "operation": "udc.filter.plan.create",
+        "body": body,
+        "readonly_plan": True,
+        "note": "LIVE 探针 REST 写面：POST /service/udc/udc-runtime/filter-plan/create-new"
+                "（须双 udc 前缀；单拼 /service/udc-runtime/... 报「服务不存在」）；"
+                "planType 数字码 0/2（响应回读 FILTER/LIST）；content 属性 id 占位需宿主替换真实值；"
+                "设计器前端另走 GraphQL udcUdcRuntimeFilterPlanPost（bundle 51796），两者并存不互换",
+    }
+    if unknowns:
+        out["unknowns"] = unknowns
+    return out

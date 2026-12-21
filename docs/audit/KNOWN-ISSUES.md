@@ -41,7 +41,8 @@
   `udcDataTransferObjectSearchListPost`（body `{"params":{"appId":…}}`；顶层 `{appId}` 不过滤）返回本 app 列表。
   删后 SearchList n 2→1、DB `udc_data_transfer_object` 无该行、`udc_dto_attribute` 该 dto_id 0 行 —— 清理干净、终态回基线。
   已据此登记两条 readback（create: SelectDtoGet object `id+name`；delete: SearchListPost absent `id`），
-  欠账 5→4。⚠ 裸 body 直接喂 `udc_write` 会 `GraphQL-3001 Invalid Syntax`（要 `build_body` 包信封），
+  欠账 5→4。⚠ 裸 body 直接喂 `udc_write` 会 `GraphQL-3001 Invalid Syntax`（要 `build_body` 包信封；
+  **2026-12-21 起 `udc_write` 对 graphql 契约自动包查询信封**，裸 body 可直接传）。
   已写进 `dto_body` docstring / MCP 描述。
 
 ## 3. `udc.custom_object.delete` 的 `content` 不可信（双向）——已定论，无残留

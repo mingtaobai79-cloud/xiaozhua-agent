@@ -6,7 +6,7 @@ UDC / SPI 平台的操作能力包（MCP）。给 Hermes、Codex、Claude Code �
 **73 个 MCP 工具**，其中平台侧 49 个（**22 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
 本地工具 24 个装上即可用。其余逐项标注状态与阻塞原因（见第 2 节生成的清单）。
 
-Test collection: `3546 tests collected`
+Test collection: `3547 tests collected`
 
 ---
 
@@ -184,7 +184,7 @@ printf '%s\n%s\n' \
 | `dto_body` | 写 | — | ✅ 已验证 | udcDataTransferObjectPost；属性字段名是 notNull；已建/删闭环 |
 | `index_body` | 写 | — | ✅ 已验证 | udcIndexPost；fieldIds 是逗号分隔字符串；已建/删闭环 |
 | `refer_config_body` | 写 | — | ✅ 已验证 | udcReferConfigCreateConfigInfoPost；删除用 deleteByGroupId；已建/删闭环 |
-| `entity_rule_body` | 写 | — | ✅ 已验证 | 实体规则 body；已建/删闭环 |
+| `entity_rule_body` | 写 | — | ✅ 已验证 | 实体规则 body；已建/删闭环；已绑 udc.entity.rule.publish（raw，udc_write 自动走 checkSchema→create） |
 | `app_version_list` | 只读 | — | ✅ 已验证 | REST search-app-edition；IN_appId 必须传 appName，传数字 appId 静默返回空数组 |
 | `app_build_info` | 只读 | — | ✅ 已验证 | udcSandboxBuildInfoAppGet；参数类型必须是 Map，InputBody 系类型不存在 |
 | `app_dependency_body` | 写 | — | ✅ 已验证 | udcApplicationDependentApplicationCreateBatchPost；params0 是数组；44→45→44 已闭环 |
@@ -430,7 +430,7 @@ python -m pytest tests -m "offline and acceptance" -q
 **注意区分两层**：CLI 层是只读的（写操作返回 `DENIED`，规划只能 `dry-run`），
 但 MCP 工具层有真写面（见第 3 节）。任何离线输出都不能被解读为 `LIVE PASS`。
 
-Test collection: `3546 tests collected`。收集数量不等于通过数量。
+Test collection: `3547 tests collected`。收集数量不等于通过数量。
 真机验证记录在 `docs/audit/mcp-*-live-*.md`。
 
 ---

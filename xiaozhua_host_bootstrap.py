@@ -297,7 +297,8 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
                   confirm: bool = False, verify: bool = True) -> dict[str, Any]:
         """执行已登记的 UDC 写契约，并按契约的 readback 规格自动回读校验。
 
-        GraphQL 契约传 ``{"query": ..., "variables": {...}}``；REST 契约传裸 body。
+        REST 契约传裸 body；GraphQL 契约（path 含 graphql?<Op>）也传裸业务 body ——
+        这里统一包 {"query","variables":{"params0"}} 查询信封，已带 query 的原样放行。
         默认拒绝一切写；只有 confirm=True + 传输二选一才发请求。
         ``verify=True``（默认）时写成功后按 id 回读：VERIFIED / MISMATCH / SKIPPED。
         回读只判"这条记录进去了/删掉了"，字段对不对仍按 verification_rules 看。
@@ -338,6 +339,17 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
                 return {"status": "DENIED",
                         "reason": "信封 body 必须是 dict（真 payload），拒绝发送"}
             payload = payload["body"]
+        # GraphQL 契约（path 含 graphql?<Op>）：裸业务 body 在这里统一包查询信封（build_body），
+        # 调用方不用自己拼 query；已带 query 的（信封构造器产物/手写）原样放行。
+        if isinstance(payload, dict) and not payload.get("query"):
+            import re as _re
+            _m = _re.search(r"graphql\?([A-Za-z0-9_]+)", str(contract.path))
+            if _m:
+                from components.platform_operations.graphql_call import build_body
+                _op = _m.group(1)
+                _t = _re.search(r"([A-Za-z0-9_]+InputBody)", str(contract.request_type or ""))
+                payload = build_body(_op, payload, kind="mutation",
+                                     input_type=(_t.group(1) if _t else None))
         # 系统代理 preflight（2026-12-17）：test2 走代理出口会整段 403 —— 两条通道都在发任何包之前查
         # （含 pre_check 的 checkSchema；cdp 的 9222 浏览器同样吃系统代理）。
         from components.platform_operations.proxy_guard import proxy_guard
@@ -555,9 +567,8 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
 
         ★ app_guid 必填（取自 udc_application.guid，不是 appId；缺报 BOOT_1001）。
         形状对齐 facts custom-object/create.md R-E3/R-E8：{appId, appGuid, name, caption, source, attributes}。
-        ⚠ 本工具返回 raw body；喂 udc_write 的 graphql 契约要先包查询信封：
-          body=build_body("udcDataTransferObjectPost", 本函数返回值)
-          —— 直接传裸 body 会 GraphQL-3001 Invalid Syntax（2026-12-18 实测）。
+        ⚠ 本工具返回 raw body；喂 udc_write 时由它自动包查询信封
+          （等价 build_body("udcDataTransferObjectPost", 本函数返回值)）。
         """
         from components.construction.metadata_artifacts import build_dto_with_attrs_body
         return build_dto_with_attrs_body(app_id, caption, name, attributes, app_guid)
@@ -1757,23 +1768,17 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
         if errs:
             raise ValueError("规则越域，拒绝构造（groupType=%s）：\n  - %s"
                              % (group_type, "\n  - ".join(errs)))
-        if group_type == 3:
-            scope_note = "★DEFAULT_VALUE 同一实体只能一条，再建报 UDC_MICROFLOW_0027"
-        else:
-            scope_note = ""
-        return {"appId": str(app_id), "sourceId": str(entity_id),
-                "name": name, "caption": caption or name,
-                "description": description,
-                # ★ MicroFlowTypeEnum: SERVICE(0) FRONTEND(1) ENTITY_RULE(2) CUSTOM(3) FUNCTION(4)
-                # 写成 "ENTITY" 平台直接 BOOT_3002「No enum constant ...ENTITY」
-                "type": "ENTITY_RULE", "groupType": str(group_type),
-                "state": state, "creationMethod": "MANUAL",
-                "triggerType": "MANUAL",
-                "dataSchema": json.dumps(schema, ensure_ascii=False),
-                "scopeNote": scope_note,
-                "verifyNote": "★checkSchema 返回 BOOT_0000 也可能 check=False，"
-                              "判据是 content.check==true 且 errors==0；"
-                              "校验失败不阻塞 create（库里会多一条空条件规则）"}
+        # 只返回平台 DTO 字段：以前塞的 scopeNote/verifyNote 会原样进 POST body
+        out = {"appId": str(app_id), "sourceId": str(entity_id),
+               "name": name, "caption": caption or name,
+               "description": description,
+               # ★ MicroFlowTypeEnum: SERVICE(0) FRONTEND(1) ENTITY_RULE(2) CUSTOM(3) FUNCTION(4)
+               # 写成 "ENTITY" 平台直接 BOOT_3002「No enum constant ...ENTITY」
+               "type": "ENTITY_RULE", "groupType": str(group_type),
+               "state": state, "creationMethod": "MANUAL",
+               "triggerType": "MANUAL",
+               "dataSchema": json.dumps(schema, ensure_ascii=False)}
+        return out
 
     def entity_rule_publish(dto: dict, host: str = "", cookie: str = "",
                             cdp_port: int = 0) -> dict[str, Any]:

@@ -50,11 +50,14 @@ SAMPLES = {
     "serial_scheme_body": (("1", "guid", "SER", "流水号",
                             [{"size": 4, "type": "SERIAL", "fillChar": "0",
                               "serialCurrent": 1, "value": ""}]), {}),
+    "entity_rule_body": (("1", "5", "ruleDemo"), {}),
+    "filter_plan_body": (("app", 1, 2, "grid", "ent", "cap",
+                          [{"attribute_id": "a", "operator": "EQ", "value": "v"}]), {}),
 }
 
 # 信封顶层允许出现的提示性旁路键（绝不进 body）。
 INFORMATIONAL = {"note", "dependentAppType", "autoFollowUp", "missingFrontendFields",
-                 "isWrite", "buildInfoOp"}
+                 "isWrite", "buildInfoOp", "unknowns", "readonly_plan"}
 
 
 def _cap():
@@ -140,8 +143,10 @@ def test_udc_write_unwraps_single_envelope_shape(monkeypatch):
     assert got["status"] == "LIVE_ATTEMPTED", got
     assert len(_FakePF.sent) == 1
     path, payload = _FakePF.sent[0]
-    assert payload == inner, "发给平台的必须是信封内层真 payload，不能带壳键"
-    assert "operation" not in payload and "note" not in payload
+    # 信封先解包出真 payload（不带 note/operation），GraphQL 契约再统一包查询信封
+    assert payload["variables"]["params0"] == inner
+    for k in ("operation", "note", "body"):
+        assert k not in payload and k not in payload["variables"]["params0"]
 
 
 def test_udc_write_envelope_operation_mismatch_is_denied(monkeypatch):
@@ -156,9 +161,66 @@ def test_udc_write_raw_body_passes_through(monkeypatch):
     inner = {"name": "demo", "code": "SmokeEnum"}
     got = _write(monkeypatch, inner)
     assert got["status"] == "LIVE_ATTEMPTED", got
-    assert _FakePF.sent[0][1] == inner
+    # GraphQL 契约（udc.enum.create）的裸 body 会被包成查询信封：query + variables.params0
+    payload = _FakePF.sent[0][1]
+    assert payload["variables"]["params0"] == inner
+    assert "mutation" in payload["query"] and "udcEnumPost" in payload["query"]
 
 
 def test_builder_output_default_is_raw():
     c = UdcOperationContract("x", "POST", "/x", "T", "R", OperationStatus.OBSERVED, True)
     assert c.builder_output == "raw"
+
+
+class _PreCheckPF:
+    """假传输：pre_check（checkSchema）返回 check=true/errors=0，主写返回 BOOT_0000。"""
+
+    sent = []
+
+    def __init__(self, port=0):
+        self.port = port
+
+    def post(self, path, body, **kw):
+        _PreCheckPF.sent.append((path, body))
+        if "checkSchema" in path:
+            return {"status": 200, "json": {"code": "BOOT_0000", "status": 0,
+                                            "data": {"content": {"check": True, "errors": 0}}}}
+        return {"status": 200, "json": {"code": "BOOT_0000", "status": 0,
+                                        "data": {"content": "1"}}}
+
+    def get(self, path, **kw):
+        return {"status": 200, "json": {"code": "BOOT_0000", "status": 0,
+                                        "data": {"content": 1}}}
+
+    def close(self):
+        pass
+
+
+def test_every_bound_builder_can_be_sent_through_udc_write(monkeypatch):
+    """每个已绑 builder 的产物都能直接喂 udc_write 发出去，且 payload 就是真 body。
+
+    守两件事：① 没有「能组 body 但请求不到」（未绑/形状错→DENIED/BLOCKED）；
+    ② 数据正确组装——旁路提示键（note/readonly_plan/scopeNote…）不许进 payload。
+    """
+    import components.transport.page_fetch as pf_mod
+    _PreCheckPF.sent = []
+    monkeypatch.setattr(pf_mod, "PageFetch", _PreCheckPF)
+    caps = _cap()
+    for tool, c in _bound():
+        out = _sample(tool)
+        _PreCheckPF.sent.clear()
+        got = caps["udc_write"](c.operation_id, "1", out, cdp_port=9999,
+                                confirm=True, verify=False)
+        assert got["status"] == "LIVE_ATTEMPTED", (tool, c.operation_id, got)
+        path, payload = _PreCheckPF.sent[-1]
+        expect = out["body"] if c.builder_output == "envelope" else out
+        assert not ({"note", "unknowns", "readonly_plan", "scopeNote", "verifyNote",
+                     "operation", "schema"} & set(expect)), (
+            f"{tool} 的 payload 混进了壳键：{sorted(set(expect))}")
+        # GraphQL 契约：裸 body 由 udc_write 包成查询信封；信封构造器原样发
+        if "graphql?" in c.path and not expect.get("query"):
+            op = c.path.split("graphql?", 1)[1].split("&", 1)[0]
+            assert payload["variables"]["params0"] == expect, (tool, c.operation_id)
+            assert op in payload["query"], (tool, c.operation_id)
+        else:
+            assert payload == expect, (tool, c.operation_id)
