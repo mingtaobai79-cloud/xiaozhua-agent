@@ -35,4 +35,4 @@ environments:
 - `logs_k8s(env=test2, pod=<udc pod>, tail=3)` → rc=0，返回 3 行带时间戳日志。
 - `logs_server(env=test2, app=udc, kind=info, tail=5)` → 自动找到 udc pod，`exec` 读 `udc-info.log` rc=0，返回 5 行。
 - `logs_search`（Loki）仍需 `GRAFANA_USER/GRAFANA_PASSWORD` 或 `GRAFANA_TOKEN`（本机未设 → NEEDS_AUTH，未测）。
-- `auth_login(env=test2)` → 本机无 `login_file`、环境变量未设、shared-credentials cookie 已过期 → `ok=false`（原因「缺登录凭据」），未换新 cookie。
+- `auth-login --env test2` → 2026-12-21 实测 `ok=true`、`BOOT_0000`、三件套齐，cookie 写回 shared-credentials（`tk_exp` 更新）；`session_for_env("test2")` 命中 `source=credential_file`，带 cookie 读接口 HTTP 200。

@@ -154,9 +154,9 @@ printf '%s\n%s\n' \
 
 | 状态 | 数量 |
 |---|---:|
-| ✅ 已验证 | 48 |
+| ✅ 已验证 | 49 |
 | ◐ 部分验证 | 4 |
-| ⚠ 未验证 | 17 |
+| ⚠ 未验证 | 16 |
 | 🔒 需授权 | 5 |
 | ❌ 已知不通 | 2 |
 
@@ -244,7 +244,7 @@ printf '%s\n%s\n' \
 | `platform_class_stats` | 本地 | — | ✅ 已验证 | 索引规模统计 |
 | `version` | 本地 | — | ✅ 已验证 | 自检：版本与索引规模 |
 | `udc_contract_search` | 本地 | — | ✅ 已验证 | 离线查 UDC 契约、证据与回读规则 |
-| `auth_login` | 本地 | — | ⚠ 未验证 | 按 env 走 auth/token 换三件套 cookie 并写回 credential.file（不返回密码/cookie） |
+| `auth_login` | 本地 | — | ✅ 已验证 | 按 env 走 POST /service/ctp-user/auth/token 换三件套 cookie 并写回 credential.file（不返回密码/cookie）；2026-12-21 test2 实测 ok=true, 三件套齐, tk_exp 更新，随后 session_for_env 读 credential_file 命中 |
 
 <!-- END GENERATED:TOOL-TABLE -->
 

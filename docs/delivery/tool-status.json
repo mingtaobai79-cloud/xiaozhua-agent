@@ -636,9 +636,8 @@
       "kind": "local",
       "write": false,
       "auth": false,
-      "status": "UNVERIFIED",
-      "note": "按 env 走 auth/token 换三件套 cookie 并写回 credential.file（不返回密码/cookie）",
-      "blocker": "本机缺 login_file（loginName/password）且 cookie 已过期，未真机跑过"
+      "status": "VERIFIED",
+      "note": "按 env 走 POST /service/ctp-user/auth/token 换三件套 cookie 并写回 credential.file（不返回密码/cookie）；2026-12-21 test2 实测 ok=true, 三件套齐, tk_exp 更新，随后 session_for_env 读 credential_file 命中"
     }
   ]
 }
