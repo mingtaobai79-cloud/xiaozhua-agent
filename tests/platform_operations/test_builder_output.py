@@ -224,3 +224,41 @@ def test_every_bound_builder_can_be_sent_through_udc_write(monkeypatch):
             assert op in payload["query"], (tool, c.operation_id)
         else:
             assert payload == expect, (tool, c.operation_id)
+
+
+def test_udc_write_env_resolves_session_without_host_cookie(monkeypatch):
+    import components.platform_operations.token_auth as ta_mod
+    import components.platform_operations.write_executor as we_mod
+
+    monkeypatch.setattr(ta_mod, "session_for_env",
+                        lambda env: {"ok": True, "env": env, "host": "https://h.example.net",
+                                     "cookie": "SY_ACCESS_TOKEN=t; TK_EXP=4102444800; SY_UID=u", "source": "auth_token"})
+
+    class _Ev:
+        ok = True
+        response_body = {"code": "BOOT_0000", "status": 0, "data": {"content": 1}}
+        readback = None
+        readback_ok = False
+
+        def to_dict(self):
+            return {"ok": True}
+
+    class _FakeExec:
+        sent = []
+
+        def __init__(self, host, headers, **kw):
+            _FakeExec.sent.append((host, headers))
+
+        def read_post(self, q, b):
+            return {"code": "BOOT_0000", "data": {"content": 1}}
+
+        def execute(self, operation, path, payload, application_id=None):
+            return _Ev()
+
+    monkeypatch.setattr(we_mod, "WriteExecutor", _FakeExec)
+    caps = _cap()
+    got = caps["udc_write"]("udc.enum.create", "1", {"name": "x", "code": "c"},
+                            env="fake-env", confirm=True, verify=False)
+    assert got["status"] == "LIVE_ATTEMPTED", got
+    assert _FakeExec.sent and _FakeExec.sent[0][0] == "https://h.example.net"
+    assert "Cookie" in _FakeExec.sent[0][1]

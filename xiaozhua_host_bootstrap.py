@@ -294,7 +294,7 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
 
     def udc_write(operation: str, application_id: str, body: dict | None = None,
                   *, cdp_port: int = 0, host: str = "", cookie: str = "",
-                  confirm: bool = False, verify: bool = True) -> dict[str, Any]:
+                  env: str = "", confirm: bool = False, verify: bool = True) -> dict[str, Any]:
         """执行已登记的 UDC 写契约，并按契约的 readback 规格自动回读校验。
 
         REST 契约传裸 body；GraphQL 契约（path 含 graphql?<Op>）也传裸业务 body ——
@@ -322,9 +322,19 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
             return {"status": "DENIED", "reason": f"{operation} 不是写契约"}
         if not confirm:
             return {"status": "BLOCKED", "reason": "写操作需显式 confirm=True"}
+        if not cdp_port and not (host and cookie) and env:
+            # env 通道：从该环境 credential.file 取 cookie；过期就调 auth/token 换新（配置在 environments*.yaml）。
+            from components.platform_operations import token_auth as _ta
+            s = _ta.session_for_env(env)
+            if s.get("ok"):
+                host, cookie = s["host"], s["cookie"]
+            else:
+                return {"status": "BLOCKED",
+                        "reason": f"env={env} 会话不可用：{s.get('reason')}",
+                        "session": {k: s.get(k) for k in ("env", "http", "code", "source") if s.get(k) is not None}}
         if not cdp_port and not (host and cookie):
             return {"status": "BLOCKED",
-                    "reason": "需要 cdp_port（推荐，cookie 不离开浏览器）或 host+cookie"}
+                    "reason": "需要 cdp_port（推荐，cookie 不离开浏览器）或 host+cookie 或 env"}
         path = udc_write_path(contract.path)
         payload = body if body is not None else {}
         # 统一信封：{"operation": "<op_id>", "body": <真 payload>}。只有这一种形状。
@@ -2153,6 +2163,29 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
         from components.logs import loki
         return loki.doctor()
 
+    def auth_login(env: str = "") -> dict[str, Any]:
+        """按环境名走 auth/token 换三件套 cookie 并写回本机 credential 文件（返回值不含密码/cookie 明文）。
+
+        凭据来源：environments.<env>.token_auth.login_file（仓外 JSON）或环境变量
+        XIAOZHUA_LOGIN_NAME/XIAOZHUA_LOGIN_PASSWORD。成功后 udc_write(env=...) 可直接用。
+        """
+        from components.platform_operations import token_auth
+        return token_auth.login_env(env)
+
+    def logs_k8s(env: str = "", pod: str = "", namespace: str = "", tail: int = 200,
+                 grep: str = "", prev: bool = False) -> dict[str, Any]:
+        """k8s 看板/pod 日志（只读）：不给 pod 列 pod；给 pod 拉 `kubectl logs`（经环境跳板机）。"""
+        from components.logs import k8s as _k8s
+        if pod:
+            return _k8s.pod_logs(env=env, pod=pod, namespace=namespace, tail=tail, grep=grep, prev=prev)
+        return _k8s.pods(env=env, namespace=namespace)
+
+    def logs_server(env: str = "", app: str = "", kind: str = "info", tail: int = 200,
+                    grep: str = "", pod: str = "") -> dict[str, Any]:
+        """服务器日志（只读）：经跳板机 kubectl exec 读容器内文件 /var/log/webapps/<app>/<app>-<kind>.log。"""
+        from components.logs import server as _srv
+        return _srv.app_log(env=env, app=app, kind=kind, tail=tail, grep=grep, pod=pod)
+
     return {
         "agent": agent,
         "dispatch": dispatch,
@@ -2167,6 +2200,9 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
         "logs_search": logs_search,
         "logs_labels": logs_labels,
         "logs_envs": logs_envs,
+        "logs_k8s": logs_k8s,
+        "logs_server": logs_server,
+        "auth_login": auth_login,
         "list_page_schema": list_page_schema,
         "detail_page_schema": detail_page_schema,
         "microflow_create_body": microflow_create_body,

@@ -205,3 +205,19 @@ MCP server → 暴露 Facade 同一套工具
 Node Registry → 统一节点发现
 仓库 skills = 源，Hermes skills = 安装副本（同步脚本）
 ```
+
+---
+
+## 15. 平台基础层（2026-12-21 更新）
+
+跨域共用（UDC / 运行时 / 排障都依赖它）：
+
+| 能力 | 实现 | 配置键（实值只在 `config/*.local.yaml`，不入 git） |
+|---|---|---|
+| 环境清单 | `core/config_env.py`（骨架 + local 深合并） | `environments.<env>.*` |
+| 认证会话 | `components/platform_operations/token_auth.py`（`login_env` / `session_for_env` / `acquire_session`）；入口 `auth_login` MCP 工具、CLI `auth-login`、`udc_write(env=…)` | `host` 取 `gateway_base`；`credential.file`（cookie 缓存）；`token_auth.{path,login_file}` |
+| 传输 | CDP `PageFetch`（首选）/ host+cookie HTTP / `proxy_guard` 预检 | — |
+| 日志三源 | `components/logs/{loki,k8s,server,remote}.py`；工具 `logs_search / logs_k8s / logs_server / logs_envs / logs_watch` | `jump.*`、`kubernetes.*`、`logs.platform|k8s|server.*`、`namespace` |
+| 只读数据源 | `providers/{mysql,redis,kubernetes,nacos,http,cdp}_readonly.py` | 见 `xiaozhua-low-code-environment` 三源配置 |
+
+工具面（2026-12-21）：MCP 76 个工具（51 平台侧 / 25 本地），bootstrap 暴露 79 键；`logs_k8s`/`logs_server` 已真机验证，`auth_login` 与 `logs_search` 等凭据。

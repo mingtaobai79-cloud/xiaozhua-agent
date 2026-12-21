@@ -29,6 +29,8 @@ TOOL_KEYS = (
     "udc_contract_search", "udc_write",
     # ---- 运行期日志（Loki，经 Grafana datasource proxy，只读）----
     "logs_search", "logs_labels", "logs_envs",
+    # ---- 日志另外两源（k8s 看板/文件日志，都要 env + 该环境的 namespace）+ 会话（auth/token 换 cookie）----
+    "logs_k8s", "logs_server", "auth_login",
     # ---- 以下 9 个此前未接入 MCP ----
     "list_page_schema", "detail_page_schema", "microflow_create_body",
     "index_body", "enum_body", "enum_item_body", "dto_body",
@@ -85,6 +87,9 @@ MCP_TOOL_NAMES = {
     "logs_search": "xiaozhua_logs_search",
     "logs_labels": "xiaozhua_logs_labels",
     "logs_envs": "xiaozhua_logs_envs",
+    "logs_k8s": "xiaozhua_logs_k8s",
+    "logs_server": "xiaozhua_logs_server",
+    "auth_login": "xiaozhua_auth_login",
     "list_page_schema": "xiaozhua_list_page_schema",
     "detail_page_schema": "xiaozhua_detail_page_schema",
     "microflow_create_body": "xiaozhua_microflow_create_body",
@@ -224,7 +229,10 @@ def build_tool_schemas(caps: dict[str, Callable]) -> list[dict]:
                        "凭据只认环境变量 GRAFANA_USER/GRAFANA_PASSWORD 或 GRAFANA_TOKEN。"
                        "给了 query 就原样当 LogQL；否则按 namespace/app/pod/grep 拼 selector。",
         "logs_labels": "列日志 label（不传 label 返回全部 label 名，传了返回取值），用来发现 app / pod / namespace。",
-        "logs_envs": "已配置的日志环境 + 每个环境能否列 label（连通性自检）。",
+        "logs_envs": "已配置的日志环境 + 每个环境能否列 label（连通性自检）；含每环境 namespace 与 k8s/server 两源是否配齐。",
+        "logs_k8s": "k8s 看板/pod 日志（只读，经环境跳板机）：pod 留空=列该环境 namespace 下 pod；给 pod=拉 kubectl logs（tail/grep/prev）。",
+        "logs_server": "服务器日志（只读，经跳板机 SSH 读容器内文件 /var/log/webapps/<app>/<app>-<kind>.log，kind=info|error）。",
+        "auth_login": "按 env 走 POST /service/ctp-user/auth/token 换三件套 cookie 并写回本机 credential 文件（凭据来自 env 配置 login_file 或 XIAOZHUA_LOGIN_* 环境变量；返回值不含密码/cookie 明文）。",
         "udc_contract_search": "离线查 UDC 接口契约、证据和回读规则，支持 operation ID、路径或常见中文动作。",
         "entity_attribute_body": ("构造新增单个实体属性的 body → POST /service/udc/entity/attribute（单对象）。"
                                   "★ 端点收单个 AttributeDto，数组 → BOOT_3002；多属性逐条调用本工具+逐条 udc_write。"
@@ -232,7 +240,7 @@ def build_tool_schemas(caps: dict[str, Callable]) -> list[dict]:
                                   "★ dataType 必填；物理列正规路径是 RELEASE 构建，手工 ALTER 时 column_name 要与列名一致。"
                                   "★ 不传 column_name 时平台按 name 驼峰转下划线小写生成（xzhProbeAttrB → xzh_probe_attr_b），orderNo 自动分配。"
                                   "组装后调 xiaozhua_udc_write(operation='udc.entity.attribute.create') 发送并自动回读。"),
-        "udc_write": ("执行已登记的 UDC 写契约。默认 DENIED；需 confirm=True 且 cdp_port 或 host+cookie。"
+        "udc_write": ("执行已登记的 UDC 写契约。默认 DENIED；需 confirm=True 且 cdp_port 或 host+cookie 或 env（按 env 自动取/换 cookie）。"
                       "写成功只回 LIVE_ATTEMPTED，必须按契约 verification_rules 回读才算通过。"
                       "cdp 通道返回 TIMEOUT_UNKNOWN 表示请求可能已发出并落库（回包丢了），先回读再决定是否重发，别直接重试。"
                       "两步契约：CHECK_FAILED=前置校验判据不中（主写未发）；CHECK_UNKNOWN=前置校验超时/网络错（主写未发，可安全重试）。"),

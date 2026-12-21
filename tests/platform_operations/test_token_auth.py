@@ -1,5 +1,6 @@
 """登录换会话（token_auth）：body 形状、Set-Cookie 三件套解析、fail-closed、凭据不回显。"""
 import email.message
+import json
 import sys
 from pathlib import Path
 
@@ -159,3 +160,86 @@ def test_http_200_without_cookies_still_reports_missing_cookie():
     out = acquire_session("https://test2.example.com", "u", "p", transport=tr)
     assert out["ok"] is False and "三件套 cookie 不齐" in out["reason"]
     assert out.get("http_error") is None
+
+
+# ---------------- 按环境做会话（login_env / session_for_env，配置驱动） ----------------
+
+def _env_fixture(tmp_path, monkeypatch, *, expired=False, with_login=True, with_cred=True):
+    from core import config_env
+    cred = tmp_path / "cred.json"
+    if with_cred:
+        cred.write_text(json_dumps({"app_id": "app1", "cookie": "SY_ACCESS_TOKEN=old; TK_EXP=1; SY_UID=u",
+                                    "tk_exp": 1 if expired else 4102444800, "base": "https://gateway.example.org"}),
+                        encoding="utf-8")
+    login = tmp_path / "login.json"
+    if with_login:
+        login.write_text(json_dumps({"loginName": "user1", "password": "pw-secret"}), encoding="utf-8")
+    cfg = {
+        "gateway_base": "https://gateway.example.org",
+        "credential": {"file": str(cred)},
+        "token_auth": {"path": "/service/ctp-user/auth/token", "login_file": str(login)},
+    }
+    monkeypatch.setattr(config_env, "env", lambda name: cfg)
+    monkeypatch.delenv(ta.ENV_LOGIN_NAME, raising=False)
+    monkeypatch.delenv(ta.ENV_LOGIN_PASSWORD, raising=False)
+    return cfg, cred, login
+
+
+def test_login_env_persists_cookie_into_credential_file(tmp_path, monkeypatch):
+    _env_fixture(tmp_path, monkeypatch)
+    captured = {}
+
+    def transport(url, payload, timeout):
+        captured["url"] = url
+        hdrs = _headers([
+            ("Set-Cookie", "SY_ACCESS_TOKEN=tok1; Path=/; HttpOnly"),
+            ("Set-Cookie", "TK_EXP=4102444801; Path=/"),
+            ("Set-Cookie", "SY_UID=uid1; Path=/"),
+        ])
+        return 200, hdrs, '{"code":"BOOT_0000","status":0}'
+
+    got = ta.login_env("fake-env", transport=transport)
+    assert got["ok"] is True, got
+    assert captured["url"] == "https://gateway.example.org/service/ctp-user/auth/token"
+    assert "pw-secret" not in json_dumps(got) and "tok1" not in json_dumps(got)
+    data = json.loads((tmp_path / "cred.json").read_text(encoding="utf-8"))
+    assert data["tk_exp"] == 4102444801
+    assert "SY_ACCESS_TOKEN=tok1" in data["cookie"] and data["sy_uid"] == "uid1"
+    assert data["app_id"] == "app1", "既有字段要保留"
+
+
+def test_session_for_env_reuses_valid_cookie_without_login(tmp_path, monkeypatch):
+    _env_fixture(tmp_path, monkeypatch, expired=False, with_login=False)
+    monkeypatch.setattr(ta, "login_env", lambda *a, **k: (_ for _ in ()).throw(AssertionError("不该再登录")))
+    s = ta.session_for_env("fake-env")
+    assert s["ok"] is True and s["source"] == "credential_file"
+    assert s["host"] == "https://gateway.example.org" and "TK_EXP=1" in s["cookie"]
+
+
+def test_session_for_env_expired_without_login_reports_reason(tmp_path, monkeypatch):
+    _env_fixture(tmp_path, monkeypatch, expired=True, with_login=False)
+    s = ta.session_for_env("fake-env")
+    assert s["ok"] is False and "cookie 已过期" in s["reason"]
+
+
+def test_session_for_env_expired_logs_in_and_refreshes(tmp_path, monkeypatch):
+    _env_fixture(tmp_path, monkeypatch, expired=True)
+    calls = {}
+
+    def fake_login(env, **kw):
+        calls["env"] = env
+        cred = tmp_path / "cred.json"
+        data = json.loads(cred.read_text(encoding="utf-8"))
+        data.update({"cookie": "SY_ACCESS_TOKEN=new; TK_EXP=4102444900; SY_UID=u9", "tk_exp": 4102444900})
+        cred.write_text(json_dumps(data), encoding="utf-8")
+        return {"ok": True, "env": env, "credential_file": str(cred), "tk_exp": 4102444900}
+
+    monkeypatch.setattr(ta, "login_env", fake_login)
+    s = ta.session_for_env("fake-env")
+    assert s["ok"] is True and s["source"] == "auth_token" and calls["env"] == "fake-env"
+    assert s["tk_exp"] == 4102444900
+
+
+def test_credentials_for_env_prefers_login_file(tmp_path, monkeypatch):
+    _env_fixture(tmp_path, monkeypatch)
+    assert ta.credentials_for_env("fake-env") == ("user1", "pw-secret")

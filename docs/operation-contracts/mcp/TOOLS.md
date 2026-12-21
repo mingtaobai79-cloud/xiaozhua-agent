@@ -7,8 +7,8 @@
 ## 概览
 
 ```
-bootstrap 可调用能力  76
-MCP 工具总数          73
+bootstrap 可调用能力  79
+MCP 工具总数          76
 需要凭据的工具        6（xiaozhua_udc_write / xiaozhua_microflow_publish / xiaozhua_expression_verify / xiaozhua_expression_filter / xiaozhua_entity_rule_publish / xiaozhua_build_watch）
 ```
 
@@ -17,7 +17,7 @@ MCP 工具总数          73
 | 域 | 工具数 |
 |---|---:|
 | 跨模块 | 19 |
-| application | 10 |
+| application | 13 |
 | entity | 5 |
 | setting | 16 |
 | serial | 2 |
@@ -40,7 +40,7 @@ MCP 工具总数          73
 | `xiaozhua_generate_from_requirement` | `text`, `application_id` | — | 自然语言 → 实体模型 |
 | `xiaozhua_live_probe` | — | `cred_file` | 活体只读探测（默认离线 BLOCKED） |
 | `xiaozhua_udc_contract_search` | — | `term`, `prefix`, `offset`, `limit` | 搜索 UDC 接口契约、证据和回读规则 |
-| `xiaozhua_udc_write` 🔑 | `operation`, `application_id` | `body`, `cdp_port`, `host`, `cookie`, `confirm`, `verify` | 执行已登记 UDC 写契约（需 confirm + 传输） |
+| `xiaozhua_udc_write` 🔑 | `operation`, `application_id` | `body`, `cdp_port`, `host`, `cookie`, `env`, `confirm`, `verify` | 执行已登记 UDC 写契约（需 confirm + 传输） |
 | `xiaozhua_capability_index` | — | `domain` | 九大域能力总索引 |
 | `xiaozhua_repo_state` | `repo_dir` | `recent` | 客开仓库只读状态 |
 | `xiaozhua_repo_sync` | `repo_dir`, `action`, `confirm` | `message`, `paths` | 客开仓库写操作（confirm 授权） |
@@ -55,13 +55,16 @@ MCP 工具总数          73
 | `xiaozhua_platform_class_stats` | — | — | 平台类索引规模统计 |
 | `xiaozhua_version` | — | — | 自检：版本/索引规模/进程是否落后于磁盘 |
 
-### application（10）
+### application（13）
 
 | 工具 | 必填参数 | 可选参数 | 说明 |
 |---|---|---|---|
 | `xiaozhua_logs_search` | — | `env`, `query`, `namespace`, `app`, `pod`, `grep`, `minutes`, `limit`, `direction` | 查询运行期日志（只读） |
 | `xiaozhua_logs_labels` | — | `env`, `label` | 查询日志标签（只读） |
 | `xiaozhua_logs_envs` | — | — | 检查日志环境（只读） |
+| `xiaozhua_logs_k8s` | — | `env`, `pod`, `namespace`, `tail`, `grep`, `prev` | k8s pod 列表/pod 日志（只读，经跳板机） |
+| `xiaozhua_logs_server` | — | `env`, `app`, `kind`, `tail`, `grep`, `pod` | 服务器文件日志（只读，经跳板机） |
+| `xiaozhua_auth_login` | — | `env` | auth/token 换 cookie 并写回本机凭据文件 |
 | `xiaozhua_app_dependency_body` | `app_id`, `dep_app_name`, `dep_app_caption`, `dep_app_version` | `dependent_app_type`, `dep_app_base_package`, `extra` | 添加依赖 body（SERVICE/FRONTEND） |
 | `xiaozhua_app_dependency_remove_body` | — | `row_id`, `ids` | 移除依赖 body（GraphQL 单删 / REST 批删） |
 | `xiaozhua_app_deploy_body` | `app_id` | `project_type`, `terminal_type`, `deploy_type` | 沙箱立即构建 body |

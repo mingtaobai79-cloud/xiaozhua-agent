@@ -54,3 +54,26 @@ if s["ok"]:
   （`XIAOZHUA_LOGIN_NAME` / `XIAOZHUA_LOGIN_PASSWORD`）；`acquire_session` 返回值只含 cookies/状态，绝不回声 password。
 - **拿不全三件套不算成功**：`ok=False` 并列出 `missing`，不冒充登录成功。
 - 该接口是免鉴权登录入口，只在需要续期会话时调用；不要在日志/证据里落 cookie 明文。
+
+## 按环境自动换会话（2026-12-21，配置驱动）
+
+配置键（`config/environments*.yaml`；骨架入仓、实值只写本机 local 文件）：
+
+```yaml
+environments:
+  <env>:
+    gateway_base: https://<host>          # auth/token 的 host
+    credential: {file: <仓外 json>}        # cookie 缓存：cookie/sy_uid/tk_exp/refreshed_at_gmt8
+    token_auth:
+      path: /service/ctp-user/auth/token
+      login_file: <仓外 json {loginName,password}>   # 缺省走 XIAOZHUA_LOGIN_NAME/PASSWORD
+```
+
+- `token_auth.login_env(env)`：`credentials_for_env(env)`（login_file 优先，其次环境变量）→ `acquire_session` →
+  成功则把三件套原子写回 `credential.file`（保留 `app_id` 等既有字段，更新 `cookie/sy_uid/tk_exp/refreshed_at_gmt8`）。
+  返回值只有 `ok/http/code/missing/cookie_names/credential_file/tk_exp`，**不含密码、不回显 cookie**。
+- `token_auth.session_for_env(env)`：`credential.file` 的 `tk_exp` 未过期 → 直接用（`source=credential_file`）；
+  过期/缺失 → 调 `login_env`（`source=auth_token`）；都不行返回 `ok=False` + 可读 `reason`。
+- 入口：MCP `xiaozhua_auth_login(env)`；CLI `python xiaozhua_cli.py auth-login --env <env>`；
+  `udc_write(..., env="<env>")` 会自动走 `session_for_env` 拿到 host+cookie 再发写（两条通道优先级：cdp_port > host+cookie > env）。
+- ⚠ 同账号再登录会让同身份旧 token 失效（同浏览器 profile / worker 会掉线）——非专供脚本账号需先确认。

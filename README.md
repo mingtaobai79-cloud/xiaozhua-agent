@@ -3,10 +3,10 @@
 UDC / SPI 平台的操作能力包（MCP）。给 Hermes、Codex、Claude Code 这类宿主用，
 让 AI 以用户身份经平台接口真实操作 —— 建实体、配枚举、发规则、出报文。
 
-**73 个 MCP 工具**，其中平台侧 49 个（**22 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
-本地工具 24 个装上即可用。其余逐项标注状态与阻塞原因（见第 2 节生成的清单）。
+**76 个 MCP 工具**，其中平台侧 51 个（**24 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
+本地工具 25 个装上即可用。其余逐项标注状态与阻塞原因（见第 2 节生成的清单）。
 
-Test collection: `3547 tests collected`
+Test collection: `3558 tests collected`
 
 ---
 
@@ -82,7 +82,7 @@ printf '%s\n%s\n' \
   | xiaozhua-mcp
 ```
 
-输出两行 JSON，第二个里有 **55** 个 `"name"` = 连上了。
+输出两行 JSON，第二个里有 **76** 个 `"name"` = 连上了。
 
 ---
 
@@ -139,8 +139,8 @@ printf '%s\n%s\n' \
   | python adapters/mcp/server.py
 ```
 
-两行 JSON，第二行里有 **55** 个 `"name"` = 连上了。
-少于 55 或直接报错，先查 `INSTALL.md` 的故障表。
+两行 JSON，第二行里有 **76** 个 `"name"` = 连上了。
+少于 76 或直接报错，先查 `INSTALL.md` 的故障表。
 
 ---
 
@@ -150,13 +150,13 @@ printf '%s\n%s\n' \
 
 > 本表由 `tools/core/delivery/gen_tool_table.py` 从 `docs/delivery/tool-status.json` 生成，**不要手改**。
 
-合计 **73** 个工具：平台侧 49 个（其中 **22** 个真机验证过），本地工具 24 个。
+合计 **76** 个工具：平台侧 51 个（其中 **24** 个真机验证过），本地工具 25 个。
 
 | 状态 | 数量 |
 |---|---:|
-| ✅ 已验证 | 46 |
+| ✅ 已验证 | 48 |
 | ◐ 部分验证 | 4 |
-| ⚠ 未验证 | 16 |
+| ⚠ 未验证 | 17 |
 | 🔒 需授权 | 5 |
 | ❌ 已知不通 | 2 |
 
@@ -213,6 +213,8 @@ printf '%s\n%s\n' \
 | `logs_envs` | 只读 | 是 | 🔒 需授权 | 需 Grafana 凭据 |
 | `logs_watch` | 只读 | 是 | 🔒 需授权 | 需 Grafana 凭据 |
 | `udc_write` | 写 | 是 | ◐ 部分验证 | cdp 与 host+cookie 两条通道均已真机闭环（create/delete 自动回读 VERIFIED）；71 条写契约中 39 条登记了回读规格（枚举/枚举项/枚举批删/枚举分类 create+删/事件/带数据事件/参照配置/选项集/选项集项/删选项集/选项集分类 create+删/参数/参数删/字段集/字段集删/字段/流水号 create+删/Excel 模板 create+删/二维码 create+删/索引 create/扩展方案 create/预留组 create/依赖删/DTO create+删/微流程 create+删/实体与属性；2026-12-16 真机样本：udc.enum.create 用 GraphQL udcEnumSearchNoPagePost + id/code 双条件；udc.event.create/delete 用 udcEventGet 单对象；udc.refer.config.create/delete 用 udcReferConfigGroupListPost 列表；枚举项 udcEnumItemSearchNoPagePost、枚举批删 absent($request.ids)、选项集 list_path=categories[].enums VERIFIED §13；选项集项 udcUdcEnumItemListPost（§14 探明树读面 udcEnumItemDtoList 恒 null）、删选项集 absent 走 categories[].enums；参数 create/search、字段集 create(search-list)、字段 create(select-attribute-list 平铺 body) VERIFIED §17/§18），其余只能 SKIPPED |
+| `logs_k8s` | 只读 | 是 | ✅ 已验证 | k8s pod 列表 / pod 日志（经环境跳板机 kubectl，env+namespace 走配置）；2026-12-21 test2 实测 pods=32（context ns）、pod logs rc=0 |
+| `logs_server` | 只读 | 是 | ✅ 已验证 | 服务器日志（跳板机 kubectl exec 读容器内 /var/log/webapps/<app>/<app>-<kind>.log）；2026-12-21 test2 实测 udc info.log tail 5 行 rc=0 |
 
 ### 本地工具（不连平台，装上即可用）
 
@@ -242,6 +244,7 @@ printf '%s\n%s\n' \
 | `platform_class_stats` | 本地 | — | ✅ 已验证 | 索引规模统计 |
 | `version` | 本地 | — | ✅ 已验证 | 自检：版本与索引规模 |
 | `udc_contract_search` | 本地 | — | ✅ 已验证 | 离线查 UDC 契约、证据与回读规则 |
+| `auth_login` | 本地 | — | ⚠ 未验证 | 按 env 走 auth/token 换三件套 cookie 并写回 credential.file（不返回密码/cookie） |
 
 <!-- END GENERATED:TOOL-TABLE -->
 
@@ -325,10 +328,10 @@ from xiaozhua_host_bootstrap import bootstrap
 from adapters.mcp.server import TOOL_KEYS
 b = bootstrap()
 idx = b["capability_index"]()
-print(len(TOOL_KEYS), idx["domain_count"], len(b))   # 55 9 58
+print(len(TOOL_KEYS), idx["domain_count"], len(b))   # 76 9 79
 ```
 
-`55` = MCP 工具数，`9` = 域数，`58` = bootstrap 暴露的可调用项（含 3 个非 MCP 内部件）。
+`76` = MCP 工具数，`9` = 域数，`79` = bootstrap 暴露键数（76 工具 + agent/allow_network/capabilities）。
 
 ---
 
@@ -430,7 +433,7 @@ python -m pytest tests -m "offline and acceptance" -q
 **注意区分两层**：CLI 层是只读的（写操作返回 `DENIED`，规划只能 `dry-run`），
 但 MCP 工具层有真写面（见第 3 节）。任何离线输出都不能被解读为 `LIVE PASS`。
 
-Test collection: `3547 tests collected`。收集数量不等于通过数量。
+Test collection: `3558 tests collected`。收集数量不等于通过数量。
 真机验证记录在 `docs/audit/mcp-*-live-*.md`。
 
 ---

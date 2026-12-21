@@ -47,12 +47,27 @@ def _config_path() -> Path:
 
 def load_config() -> dict[str, Any]:
     path = _config_path()
-    if not path.exists():
-        return {"environments": {}}
-    import yaml  # 依赖已在 pyproject 里（pyyaml）
+    data: dict[str, Any] = {"environments": {}}
+    if path.exists():
+        import yaml  # 依赖已在 pyproject 里（pyyaml）
 
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    data.setdefault("environments", {})
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        data.setdefault("environments", {})
+    # 统一环境清单补齐：config/environments*.yaml 的 environments.<env>.logs.platform 只填 logs.yaml 没有的键
+    # （独立 logs.yaml 里显式配的值优先，避免本机老文件被悄悄改掉）
+    try:
+        from core.config_env import load as _env_load
+
+        for name, conf in (_env_load().get("environments") or {}).items():
+            plat = (((conf or {}).get("logs") or {}).get("platform")) or {}
+            if not (plat.get("grafana") or plat.get("datasource")):
+                continue
+            slot = data["environments"].setdefault(name, {})
+            for k in ("grafana", "datasource", "namespace"):
+                if plat.get(k) and not slot.get(k):
+                    slot[k] = plat[k]
+    except Exception:  # noqa: BLE001 — 统一清单缺失不影响老 logs.yaml 用法
+        pass
     return data
 
 
@@ -149,6 +164,7 @@ def search(env: str = "", query: str = "", namespace: str = "",
     lines 里每条是 {ts, pod, app, line}，按时间倒序，最多 limit 条。
     """
     grafana, ds_id = _datasource_id(env)
+    namespace = namespace or str(_env_conf(env).get("namespace") or "")
     expr = _logql(namespace, app, pod, grep, query)
     now = time.time()
     start = int((now - max(1, minutes) * 60) * 1e9)
@@ -198,12 +214,31 @@ def labels(env: str = "", label: str = "") -> dict[str, Any]:
 
 
 def doctor() -> dict[str, Any]:
-    """连通性自检：配置了什么环境、每个环境能否列 label。"""
+    """连通性自检：配置了什么环境、每个环境能否列 label、三类日志源是否配齐（k8s/服务器只查配置不联网）。"""
+    from components.logs.remote import default_namespace
+
     out: dict[str, Any] = {"config": str(_config_path()), "environments": {}}
     for env in env_names():
         try:
+            ns = default_namespace(env, "k8s")
+        except Exception:  # noqa: BLE001 — 日志平台有该 env，但统一环境清单里没登记
+            ns = ""
+        entry: dict[str, Any] = {"namespace": ns}
+        try:
             got = labels(env=env)
-            out["environments"][env] = {"ok": True, "labels": len(got["values"])}
+            entry.update({"ok": True, "labels": len(got["values"])})
         except Exception as exc:  # noqa: BLE001
-            out["environments"][env] = {"ok": False, "error": str(exc)[:200]}
+            entry.update({"ok": False, "error": str(exc)[:200]})
+        try:
+            from core.config_env import env as _env
+
+            c = _env(env) or {}
+            entry["sources"] = {
+                "platform_loki": bool((c.get("logs") or {}).get("platform") or _env_conf(env).get("grafana")),
+                "k8s": bool((c.get("kubernetes") or {}).get("kubeconfig") and (c.get("jump") or {}).get("host")),
+                "server": bool((c.get("jump") or {}).get("host")),
+            }
+        except Exception:  # noqa: BLE001
+            entry["sources"] = {}
+        out["environments"][env] = entry
     return out

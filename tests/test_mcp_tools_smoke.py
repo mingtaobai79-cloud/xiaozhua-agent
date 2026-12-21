@@ -33,7 +33,7 @@ GUID = "8000000000000000001"
 
 # 每个工具一组合法参数 + 必须出现的键
 # 需要真环境（Loki 地址 + token）才有意义；离线只能验证「有入口、参数不炸」
-NEEDS_ENV = {"logs_search", "logs_labels", "logs_envs"}
+NEEDS_ENV = {"logs_search", "logs_labels", "logs_envs", "logs_k8s", "logs_server", "auth_login"}
 
 CASES = {
     # ---- 跨模块 ----
@@ -228,7 +228,7 @@ def test_every_tool_has_a_case(caps):
 
 
 def test_env_tools_still_exposed(caps):
-    """3 个日志工具免冒烟（要 Loki 真环境），但入口必须在，不能悄悄消失。"""
+    """日志三源 + auth_login 免冒烟（要真环境/凭据），但入口必须在，不能悄悄消失。"""
     for k in NEEDS_ENV:
         assert k in caps, "%s 从 bootstrap 掉了" % k
 

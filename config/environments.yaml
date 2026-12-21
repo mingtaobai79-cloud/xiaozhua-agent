@@ -21,10 +21,27 @@ environments:
   #   default_app_id: <按环境填>
   #   udc_image_version: "<部署版本>"
   #   credential: {ref: <credential-ref>, file: <仓库外路径>}
-  #   token_auth:                              # 可选：登录换会话（POST /service/ctp-user/auth/token，免鉴权）
-  #     path: /service/ctp-user/auth/token     # 各环境只有一个 host 不同；host 取本环境 gateway_base
-  #     cookie_names: [SY_ACCESS_TOKEN, TK_EXP, SY_UID]
-  #     # 账号密码不入仓：只从环境变量 XIAOZHUA_LOGIN_NAME / XIAOZHUA_LOGIN_PASSWORD 或本机 .local 配置取
+  #   # ---- 平台基础：每环境一份，实值只在 *.local.yaml ----
+  #   jump:                                   # SSH 跳板机（kubeconfig 在远端时用它）
+  #     auth: key
+  #     host: <jump-host>
+  #     port: 22
+  #     user: root
+  #     key_file: <私钥路径>
+  #     ssh_flags: ["-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=no"]
+  #   kubernetes:
+  #     auth: kubeconfig
+  #     kubeconfig: "jump:/root/.kube/config<env>"   # jump: 前缀 = 经跳板机执行
+  #     namespace_policy: context
+  #     namespace_hint: <namespace>
+  #   token_auth:                             # 登录换会话（POST /service/ctp-user/auth/token，免鉴权）
+  #     path: /service/ctp-user/auth/token
+  #     login_file: <仓外 json {loginName,password}>   # 缺省走 XIAOZHUA_LOGIN_NAME/PASSWORD
+  #     # 密码/私钥都不入仓：本机凭据文件或环境变量
+  #   logs:                                   # 日志三源（都只读）
+  #     platform: {kind: loki, grafana: https://grafana.<host>, datasource: <name-or-id>, namespace: <ns>}
+  #     k8s: {namespace: <ns>}                # kubectl logs（经 jump）
+  #     server: {log_root: /var/log/webapps}  # 跳板机上容器内文件日志
 
 # --- 客户场景证据根（在仓外，2026-10-09 迁出）---
 customer_evidence_root: <EVIDENCE_ROOT>/xiaozhua-customer-evidence

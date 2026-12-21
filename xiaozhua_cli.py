@@ -182,6 +182,8 @@ def build_parser():
     dry_run.add_argument("--environment", required=True, help="logical environment name")
     execute = sub.add_parser("udc-execute", help="attempt a UDC action; writes are denied")
     execute.add_argument("action"); execute.add_argument("target"); execute.add_argument("--audit-dir", required=True)
+    auth_login = sub.add_parser("auth-login", help="login via auth/token for an env and persist cookies (masked)")
+    auth_login.add_argument("--env", required=True, help="environment name in config/environments*.yaml")
     op = sub.add_parser("op-execute", help="run a readonly UDC operation through PlatformOperationLayer (offline by default)")
     op.add_argument("--operation", required=True, help="operation id, e.g. udc.application.get")
     op.add_argument("--application-id", required=True)
@@ -207,6 +209,11 @@ def main(argv=None):
         return 0
     if args.command == "op-execute":
         return _run_op_execute(args)
+    if args.command == "auth-login":
+        from components.platform_operations import token_auth
+        result = token_auth.login_env(args.env)
+        _json(result)
+        return 0 if result.get("ok") else 2
     if args.command == "nacos-evidence-manifest":
         from providers.nacos_evidence_manifest import build_manifest
         _json(build_manifest(args.snapshot_dir, application_id=args.application_id, tenant=args.tenant, group=args.group))
