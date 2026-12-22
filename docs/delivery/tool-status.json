@@ -460,9 +460,8 @@
       "kind": "write",
       "write": true,
       "auth": false,
-      "status": "UNVERIFIED",
-      "note": "本地构造已跑通：出过滤方案 body（未真机提交）；已绑 udc.filter.plan.create（envelope，直接喂 udc_write 可发）",
-      "blocker": "2026-12-21 实查 datamigration 应用 16 个页面全是 DETAIL/OTHER，没有 LIST 页 → 没有真实 pageId + udcDataGridView_<grid 后缀>；写面/读面/删面样本仍未取到，不能造假样本"
+      "status": "VERIFIED",
+      "note": "2026-12-21 datamigration 真机：filter_plan_body(pageId 657532174702495817 迁移控制台, grid_suffix dymigration, planType 2 LIST) → create-new BOOT_0000 content={validate:true,id:-7658743546715295513,planType:\"LIST\",sourceId,...} → 读面 GET /service/udc/udc-runtime/filter-plan/{id} 同 id 命中 VERIFIED → 删 udcUdcRuntimeFilterPlanDeletePost {params0:Long} content=1 → GET content=null；三个样本已删净"
     },
     {
       "key": "expression_verify",

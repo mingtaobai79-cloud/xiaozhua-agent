@@ -1358,16 +1358,18 @@ class UdcOperationRegistry:
             "udc.filter.plan.create", "POST", "/service/udc/udc-runtime/filter-plan/create-new",
             "filter_plan_body 产物 {appName,drivenEntity,caption,sourceId,pageId,pageUrl,pageUrlType,planType,"
             "isDefault,appId,sourceType,orderNo,content(JSON 字符串)}",
-            "响应回读 planType 枚举名（0→FILTER / 2→LIST）", OperationStatus.UNVERIFIED, True,
+            "响应回读 planType 枚举名（0→FILTER / 2→LIST）", OperationStatus.OBSERVED, True,
             [{"source": "components/construction/metadata_artifacts.py:336", "evidence_level": "LIVE"},
              {"source": "skills/02-udc/xiaozhua-udc-design-time-build/SKILL.md:262",
               "evidence_level": "LIVE"}],
-            verification_rules=("UNVERIFIED：builder docstring 记 LIVE 探针坐实（数字码 planType、双 udc 前缀），"
-                                "body_builder=filter_plan_body（envelope，可直接喂 udc_write），"
-                                "契约状态仍为 UNVERIFIED（未做终态真机复跑）",
+            verification_rules=("2026-12-21 datamigration 真机：filter_plan_body(pageId 657532174702495817) → "
+                                "create-new BOOT_0000 content={id:669420420412869, planType:\"LIST\", sourceId, validate:true}；"
+                                "读面 GET /service/udc/udc-runtime/filter-plan/{id} 同 id 命中 VERIFIED",
                                 "写面收数字码 planType（0=FILTER 隐藏 / 2=LIST 可见），响应回读枚举名，"
                                 "DB 存数字码；设计器前端另走 GraphQL udcUdcRuntimeFilterPlanPost（字符串）——两条通道并存",
-                                "sourceId 必须 <page_id>_udcDataGridView_<grid_suffix>，拼错同样不可见"),
+                                "创建 content 是对象（含 id/guid/planType/sourceId）；回读 id 取 content.id"),
+            readback={"method": "GET", "path": "/service/udc/udc-runtime/filter-plan/{id}",
+                      "id_from": "content.id", "expect": "exists"},
         )
         contracts["udc.entity.rule.publish"] = UdcOperationContract(
             "udc.entity.rule.publish", "POST", "udc/microflow/create",

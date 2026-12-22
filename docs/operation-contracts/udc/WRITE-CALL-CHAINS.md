@@ -26,8 +26,8 @@
 | `udc.custom_object.delete` | POST `graphql?udcDataTransferObjectDeletePost` (GraphQL 自动信封) | udcDataTransferObjectDeletePostInputBody（appId + id） | — | POST 列表 → absent | OBSERVED |
 | `udc.custom_object.update` | POST `graphql?udcDataTransferObjectUpdatePost` (GraphQL 自动信封) | udcDataTransferObjectUpdatePostInputBody | — | —（无规格） | OBSERVED |
 | `udc.dependency.component_create` | POST `udc/graphql?udcApplicationDependentApplicationCreateBatchPost` (GraphQL 自动信封) | body {params0:[{appId,defaultLastVersion,depAppBasePackage,depAppCapti | — | —（无规格） | DENIED |
-| `udc.dependency.create_batch` | POST `udc/graphql?udcApplicationDependentApplicationCreateBatchPost` (GraphQL 自动信封) | body {params0:[{appId,depAppName,depAppCaption,depAppVersion,depAppBas | app_dependency_body | —（无规格） | DENIED |
-| `udc.dependency.delete_by_id` | POST `udc/graphql?udcApplicationDependentApplicationDeleteByIdPost` (GraphQL 自动信封) | body {params0:{id}} | — | POST 列表 → absent | DENIED |
+| `udc.dependency.create_batch` | POST `udc/graphql?udcApplicationDependentApplicationCreateBatchPost` (GraphQL 自动信封) | body {params0:[{appId,depAppName,depAppCaption,depAppVersion,depAppBas | app_dependency_body | —（无规格） | OBSERVED |
+| `udc.dependency.delete_by_id` | POST `udc/graphql?udcApplicationDependentApplicationDeleteByIdPost` (GraphQL 自动信封) | body {params0:{id}} | — | POST 列表 → absent | OBSERVED |
 | `udc.dependency.delete_by_ids` | POST `udc/application/dependent-application/delete-by-ids` | body {ids:[<依赖行 id>]} | — | —（无规格） | DENIED |
 | `udc.deploy.deploy_normal` | POST `udc/graphql?udcRuntimeDeployNormalPost` (GraphQL 自动信封) | body {params0:{deployDto:{projectType:"ALL",terminalType:"ALL",deployT | app_deploy_body | —（无规格） | DENIED |
 | `udc.deploy.normal` | POST `udc/runtime/deploy-normal` | DeployNormalDto(appId+deployType+projectType+terminalType，继承 DeployPar | — | —（无规格） | OBSERVED |
@@ -52,7 +52,7 @@
 | `udc.event.create` | POST `graphql?udcEventPost` (GraphQL 自动信封) | udcEventPostInputBody：event_body 产物 {appId,caption,name,sourceId,sourc | event_body | POST 列表 → exists | OBSERVED |
 | `udc.event.data.create` | POST `graphql?udcEventCreateWithDataPost` (GraphQL 自动信封) | udcEventCreateWithDataPostInputBody：event_data_body 产物 {appId,caption, | event_data_body | POST 列表 → exists | OBSERVED |
 | `udc.event.delete` | POST `graphql?udcEventDeletePost` (GraphQL 自动信封) | udcEventDeletePostInputBody {appId, id} | — | POST 列表 → absent | OBSERVED |
-| `udc.filter.plan.create` | POST `/service/udc/udc-runtime/filter-plan/create-new` | filter_plan_body 产物 {appName,drivenEntity,caption,sourceId,pageId,page | filter_plan_body | —（无规格） | UNVERIFIED |
+| `udc.filter.plan.create` | POST `/service/udc/udc-runtime/filter-plan/create-new` | filter_plan_body 产物 {appName,drivenEntity,caption,sourceId,pageId,page | filter_plan_body | GET → exists | OBSERVED |
 | `udc.index.create` | POST `graphql?udcIndexPost` (GraphQL 自动信封) | udcIndexPostInputBody：index_body 产物 {caption,entityId,fieldIds(逗号分隔字符串 | index_body | POST 列表 → exists | OBSERVED |
 | `udc.index.delete` | POST `graphql?udcIndexDeletePost` (GraphQL 自动信封) | udcIndexDeletePostInputBody：{appId, id} | — | —（无规格） | OBSERVED |
 | `udc.microflow.check_schema` | POST `udc/microflow/checkSchema` | MicroFlowDto（与 create 同 body） | — | —（无规格） | VERIFIED_STATIC_BYTECODE |
@@ -78,4 +78,4 @@
 | `udc.serial.create` | POST `graphql?udcSerialSchemeCreatePost` (GraphQL 自动信封) | udcSerialSchemeCreatePostInputBody（SerialSchemeDto） | serial_scheme_body | POST 列表 → exists | OBSERVED |
 | `udc.serial.delete` | POST `graphql?udcSerialSchemeDeletePost` (GraphQL 自动信封) | udcSerialSchemeDeletePostInputBody（appId + id） | — | POST 列表 → absent | OBSERVED |
 
-合计写契约 **71** 条；其中带回读规格 **41** 条；带 body 构造器 **26** 条。
+合计写契约 **71** 条；其中带回读规格 **42** 条；带 body 构造器 **26** 条。

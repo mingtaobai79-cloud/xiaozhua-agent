@@ -3,7 +3,7 @@
 UDC / SPI 平台的操作能力包（MCP）。给 Hermes、Codex、Claude Code 这类宿主用，
 让 AI 以用户身份经平台接口真实操作 —— 建实体、配枚举、发规则、出报文。
 
-**76 个 MCP 工具**，其中平台侧 51 个（**33 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
+**76 个 MCP 工具**，其中平台侧 51 个（**34 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
 本地工具 25 个装上即可用。其余逐项标注状态与阻塞原因（见第 2 节生成的清单）。
 
 Test collection: `3560 tests collected`
@@ -150,13 +150,13 @@ printf '%s\n%s\n' \
 
 > 本表由 `tools/core/delivery/gen_tool_table.py` 从 `docs/delivery/tool-status.json` 生成，**不要手改**。
 
-合计 **76** 个工具：平台侧 51 个（其中 **33** 个真机验证过），本地工具 25 个。
+合计 **76** 个工具：平台侧 51 个（其中 **34** 个真机验证过），本地工具 25 个。
 
 | 状态 | 数量 |
 |---|---:|
-| ✅ 已验证 | 58 |
+| ✅ 已验证 | 59 |
 | ◐ 部分验证 | 3 |
-| ⚠ 未验证 | 11 |
+| ⚠ 未验证 | 10 |
 | 🔒 需授权 | 4 |
 
 ### 平台工具
@@ -202,7 +202,7 @@ printf '%s\n%s\n' \
 | `list_page_schema` | 写 | — | ⚠ 未验证 | 宿主需填真实 id 后 submitPage，未闭环 |
 | `detail_page_schema` | 写 | — | ⚠ 未验证 | 同上 |
 | `custom_page_scaffold` | 写 | — | ⚠ 未验证 | 同上 |
-| `filter_plan_body` | 写 | — | ⚠ 未验证 | 2026-12-21 实查 datamigration 应用 16 个页面全是 DETAIL/OTHER，没有 LIST 页 → 没有真实 pageId + udcDataGridView_<grid 后缀>；写面/读面/删面样本仍未取到，不能造假样本 |
+| `filter_plan_body` | 写 | — | ✅ 已验证 | 2026-12-21 datamigration 真机：filter_plan_body(pageId 657532174702495817 迁移控制台, grid_suffix dymigration, planType 2 LIST) → create-new BOOT_0000 content={validate:true,id:-7658743546715295513,planType:"LIST",sourceId,...} → 读面 GET /service/udc/udc-runtime/filter-plan/{id} 同 id 命中 VERIFIED → 删 udcUdcRuntimeFilterPlanDeletePost {params0:Long} content=1 → GET content=null；三个样本已删净 |
 | `expression_verify` | 写 | 是 | ✅ 已验证 | 修两处：① 工具裸形 {tokens,context,resultType} 归一化为 dataSchema 形状（原来 parse 读 resultTypeInfo=None→FORMULA_6003）② CurlBackend 只有 _post 无 eval，_post 加回退（host+cookie 通道原来 AttributeError）。2026-12-21 test2 真机：SYSTEM system.currentDate rt=DATE、CONSTANT 1 > 0 rt=BOOLEAN 两条 check BOOT_0000 + transform 返回 executableExpr |
 | `expression_filter` | 写 | 是 | ✅ 已验证 | 2026-12-21 test2 host+cookie 真机：build_context+build_tokens→/check→/transform 返回 designData+schema（title "＞(微流程.过滤条件.迁移批次行明细.版本号,1)"）；依赖的 CurlBackend 无 eval 已在 expression_api._post 修回退 |
 | `entity_rule_publish` | 写 | 是 | ✅ 已验证 | 2026-12-21 datamigration 真机：entity_rule_body(groupType=1,state=20, BRANCH 条件用 expression_build.make_expression 的 1>0 布尔表达式)→udc_write pre_check checkSchema 过→create→列表回读(id+name)VERIFIED→microflow.delete findById absent VERIFIED，规则清零 |

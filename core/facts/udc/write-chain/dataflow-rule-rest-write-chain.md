@@ -240,3 +240,9 @@ http://10.0.0.1/artifactory/libs-release/com/seeyon/udc-dataflow/5.3.517/udc-dat
 ## 8. 复现
 
 `scratch/` 内联脚本（见上 LIVE 证据体）；错误链按 §4.3 顺序逐层补齐即可复现。
+
+## filter-plan 读/删面 2026-12-21 LIVE（datamigration）
+- 写：`POST /service/udc/udc-runtime/filter-plan/create-new`（filter_plan_body，planType 数字码）；响应 content 是对象 `{validate, id, guid, planType:"LIST", sourceId, appId, caption...}`。
+- 读：`GET /service/udc/udc-runtime/filter-plan/{id}`（id=创建响应 content.id）→ content 同对象；不存在 → content=null。`GET .../filter-plan/list/{pageId}` 存在但本次返回 []（口径待查），别用它当判据。
+- 删：GraphQL `mutation graphqlLoader ($params0: Long) { data0: udcUdcRuntimeFilterPlanDeletePost(body: $params0) { code data { content } message status } }`，params0=数字 id → content=1。
+- 样本页：迁移控制台 pageId=657532174702495817（OTHER 页也可挂方案，grid_suffix=dymigration）。

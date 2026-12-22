@@ -73,6 +73,14 @@ def _request_field(request_body: Any, field: str) -> Any:
 def _target_id(id_from: str, response_body: Any, request_body: Any) -> Any:
     if id_from == "content":
         return write_content(response_body)
+    if id_from.startswith("content."):
+        # 写响应 content 是对象（如 filter-plan create 返回 {id, guid, planType, ...}）
+        cur = write_content(response_body)
+        for key in id_from.split(".")[1:]:
+            if not isinstance(cur, dict):
+                return None
+            cur = cur.get(key)
+        return cur
     field = id_from.split(":", 1)[-1]
     got = _request_field(request_body, field)
     return None if got is _MISSING else got
