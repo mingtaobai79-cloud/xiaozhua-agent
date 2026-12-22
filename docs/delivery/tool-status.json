@@ -299,9 +299,8 @@
       "kind": "write",
       "write": true,
       "auth": true,
-      "status": "NEEDS_AUTH",
-      "note": "udcRuntimeDeployNormalPost；声明成 query 实为写",
-      "blocker": "会触发真实构建并覆盖沙箱态，需用户授权才跑"
+      "status": "VERIFIED",
+      "note": "2026-12-21 datamigration 真机：app_deploy_body(TEST/ALL) → udc/graphql?udcRuntimeDeployNormalPost → BOOT_0000 content.validate=true deployId=-6256212142069990047 → application/appVersion/{appGuid} 轮询 TEST 行 PUBLISHING→SUCCESS"
     },
     {
       "key": "deploy_plan",
@@ -324,27 +323,24 @@
       "kind": "write",
       "write": true,
       "auth": false,
-      "status": "BROKEN",
-      "note": "契约写 LIVE PASS，实测 test2 链路 404",
-      "blocker": "/service/udc/excel/template/create 返回 Spring 404；/udc/excel/template/create 返回 OSS MethodNotAllowed"
+      "status": "VERIFIED",
+      "note": "2026-12-21 datamigration 真机闭环：excel_template_body(+column) → POST /service/udc/excel/create-template → BOOT_0000 content=模板id → /service/udc/excel/search 回读 id+name VERIFIED → /service/udc/excel/delete id → search absent VERIFIED；旧 BROKEN（404）已不复现"
     },
     {
       "key": "excel_template_column",
       "kind": "write",
       "write": true,
       "auth": false,
-      "status": "BROKEN",
-      "note": "随 excel_template_body 一起不通",
-      "blocker": "同上，链路缺失"
+      "status": "VERIFIED",
+      "note": "随 excel_template_body 一起 2026-12-21 datamigration 真机闭环（build_excel_template_column 产物进 sheets/metadataContent/excelHeadInfo 三处）"
     },
     {
       "key": "microflow_create_body",
       "kind": "write",
       "write": true,
       "auth": false,
-      "status": "UNVERIFIED",
-      "note": "本地构造已跑通：create body type=SERVICE（未真机 checkSchema）",
-      "blocker": "需 UI 点「检查」+ 逐节点看红字，成本高"
+      "status": "VERIFIED",
+      "note": "2026-12-21 datamigration 真机：microflow_trigger(MANUAL)+microflow_data_schema(空 nodes) → microflow_create_body → udc/microflow/create BOOT_0000 content=id → findById 回读 VERIFIED → udc.microflow.delete content=true + findById absent VERIFIED。注：含节点的业务微流程仍需 UI 点「检查」+逐节点红字（铁律），本样本是空骨架后端链"
     },
     {
       "key": "microflow_node",
@@ -466,7 +462,7 @@
       "auth": false,
       "status": "UNVERIFIED",
       "note": "本地构造已跑通：出过滤方案 body（未真机提交）；已绑 udc.filter.plan.create（envelope，直接喂 udc_write 可发）",
-      "blocker": "未闭环"
+      "blocker": "2026-12-21 实查 datamigration 应用 16 个页面全是 DETAIL/OTHER，没有 LIST 页 → 没有真实 pageId + udcDataGridView_<grid 后缀>；写面/读面/删面样本仍未取到，不能造假样本"
     },
     {
       "key": "expression_verify",

@@ -246,3 +246,8 @@ URL  /udc/app-design/entity-rule/editor/<规则id>?appId=<appId>
 ```
 
 工具：`tools/core/entity/write_entity_rule.py --action set-condition --cond "f03int > 500" --set-field f01text --if-value 超限 --else-value 正常`
+
+## 13. 2026-12-21 LIVE（datamigration）：工具链与读面形状
+- `entity_rule_body(group_type=1, state=20)` + `expression_build.make_expression(be, tokens, [], result_type="BOOLEAN")`（常量 `1 > 0` 布尔表达式即可过 checkSchema）→ `udc_write("udc.entity.rule.publish")` 的 pre_check（checkSchema）→ create 得 id。
+- 读面 `udcMicroflowSearchEntityRulePost`（variables.params0 = {pageInfo:{pageNumber:1,pageSize:50}, params:{sourceId:<实体id>}}）的 `content` **直接是数组**（不是 `{rows}`）；行含 id/name/caption/state=RELEASE/groupType=VALIDATE。
+- `udc.microflow.delete` body `{id}` 后 findById absent VERIFIED。

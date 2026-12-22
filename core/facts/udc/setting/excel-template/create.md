@@ -272,3 +272,6 @@ python tools/core/setting/excel_template_entity_fields.py --i-have-write-authori
 | `signatureCode` 的算法 | **UNVERIFIED** | 传空串平台接受 |
 | 模板导出成 Excel 文件 | **UNVERIFIED** | `export-excel-template` 接口未测 |
 | 模板的更新（update-template） | **UNVERIFIED** | 未测 |
+
+## 2026-12-21 LIVE 闭环（datamigration）
+- `excel_template_body(appId, appGuid, name, caption, mainFullName, [column])` → `POST /service/udc/excel/create-template` BOOT_0000 content=模板 id；回读 `/service/udc/excel/search` id+name 命中；`/service/udc/excel/delete {id}` → search absent。工具链可用（旧 BROKEN/404 不再复现）。

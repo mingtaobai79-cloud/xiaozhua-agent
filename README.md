@@ -3,7 +3,7 @@
 UDC / SPI 平台的操作能力包（MCP）。给 Hermes、Codex、Claude Code 这类宿主用，
 让 AI 以用户身份经平台接口真实操作 —— 建实体、配枚举、发规则、出报文。
 
-**76 个 MCP 工具**，其中平台侧 51 个（**29 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
+**76 个 MCP 工具**，其中平台侧 51 个（**33 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
 本地工具 25 个装上即可用。其余逐项标注状态与阻塞原因（见第 2 节生成的清单）。
 
 Test collection: `3560 tests collected`
@@ -150,15 +150,14 @@ printf '%s\n%s\n' \
 
 > 本表由 `tools/core/delivery/gen_tool_table.py` 从 `docs/delivery/tool-status.json` 生成，**不要手改**。
 
-合计 **76** 个工具：平台侧 51 个（其中 **29** 个真机验证过），本地工具 25 个。
+合计 **76** 个工具：平台侧 51 个（其中 **33** 个真机验证过），本地工具 25 个。
 
 | 状态 | 数量 |
 |---|---:|
-| ✅ 已验证 | 54 |
+| ✅ 已验证 | 58 |
 | ◐ 部分验证 | 3 |
-| ⚠ 未验证 | 12 |
-| 🔒 需授权 | 5 |
-| ❌ 已知不通 | 2 |
+| ⚠ 未验证 | 11 |
+| 🔒 需授权 | 4 |
 
 ### 平台工具
 
@@ -189,11 +188,11 @@ printf '%s\n%s\n' \
 | `app_build_info` | 只读 | — | ✅ 已验证 | udcSandboxBuildInfoAppGet；参数类型必须是 Map，InputBody 系类型不存在 |
 | `app_dependency_body` | 写 | — | ✅ 已验证 | udcApplicationDependentApplicationCreateBatchPost；params0 是数组；44→45→44 已闭环 |
 | `app_dependency_remove` | 删 | 是 | ◐ 部分验证 | ⚠ 会真删数据，content=1 即删除成功；只能删自己刚造的行；GraphQL DeleteByIdPost 未跑（只用 REST 批删验过） |
-| `app_deploy_body` | 写 | 是 | 🔒 需授权 | 会触发真实构建并覆盖沙箱态，需用户授权才跑 |
+| `app_deploy_body` | 写 | 是 | ✅ 已验证 | 2026-12-21 datamigration 真机：app_deploy_body(TEST/ALL) → udc/graphql?udcRuntimeDeployNormalPost → BOOT_0000 content.validate=true deployId=-6256212142069990047 → application/appVersion/{appGuid} 轮询 TEST 行 PUBLISHING→SUCCESS |
 | `entity_attribute_body` | 写 | — | ✅ 已验证 | 单个实体属性 create body（单对象）→ udc_write('udc.entity.attribute.create')；2026-12-16 真机闭环：建→自动回读 VERIFIED→删→回读 absent（customer-evidence:udc-readback-samples-20261216.md §10） |
-| `excel_template_body` | 写 | — | ❌ 已知不通 | /service/udc/excel/template/create 返回 Spring 404；/udc/excel/template/create 返回 OSS MethodNotAllowed |
-| `excel_template_column` | 写 | — | ❌ 已知不通 | 同上，链路缺失 |
-| `microflow_create_body` | 写 | — | ⚠ 未验证 | 需 UI 点「检查」+ 逐节点看红字，成本高 |
+| `excel_template_body` | 写 | — | ✅ 已验证 | 2026-12-21 datamigration 真机闭环：excel_template_body(+column) → POST /service/udc/excel/create-template → BOOT_0000 content=模板id → /service/udc/excel/search 回读 id+name VERIFIED → /service/udc/excel/delete id → search absent VERIFIED；旧 BROKEN（404）已不复现 |
+| `excel_template_column` | 写 | — | ✅ 已验证 | 随 excel_template_body 一起 2026-12-21 datamigration 真机闭环（build_excel_template_column 产物进 sheets/metadataContent/excelHeadInfo 三处） |
+| `microflow_create_body` | 写 | — | ✅ 已验证 | 2026-12-21 datamigration 真机：microflow_trigger(MANUAL)+microflow_data_schema(空 nodes) → microflow_create_body → udc/microflow/create BOOT_0000 content=id → findById 回读 VERIFIED → udc.microflow.delete content=true + findById absent VERIFIED。注：含节点的业务微流程仍需 UI 点「检查」+逐节点红字（铁律），本样本是空骨架后端链 |
 | `microflow_node` | 写 | — | ⚠ 未验证 | 同上 |
 | `microflow_gates` | 写 | — | ⚠ 未验证 | 同上 |
 | `microflow_capability` | 写 | — | ⚠ 未验证 | 同上 |
@@ -203,7 +202,7 @@ printf '%s\n%s\n' \
 | `list_page_schema` | 写 | — | ⚠ 未验证 | 宿主需填真实 id 后 submitPage，未闭环 |
 | `detail_page_schema` | 写 | — | ⚠ 未验证 | 同上 |
 | `custom_page_scaffold` | 写 | — | ⚠ 未验证 | 同上 |
-| `filter_plan_body` | 写 | — | ⚠ 未验证 | 未闭环 |
+| `filter_plan_body` | 写 | — | ⚠ 未验证 | 2026-12-21 实查 datamigration 应用 16 个页面全是 DETAIL/OTHER，没有 LIST 页 → 没有真实 pageId + udcDataGridView_<grid 后缀>；写面/读面/删面样本仍未取到，不能造假样本 |
 | `expression_verify` | 写 | 是 | ✅ 已验证 | 修两处：① 工具裸形 {tokens,context,resultType} 归一化为 dataSchema 形状（原来 parse 读 resultTypeInfo=None→FORMULA_6003）② CurlBackend 只有 _post 无 eval，_post 加回退（host+cookie 通道原来 AttributeError）。2026-12-21 test2 真机：SYSTEM system.currentDate rt=DATE、CONSTANT 1 > 0 rt=BOOLEAN 两条 check BOOT_0000 + transform 返回 executableExpr |
 | `expression_filter` | 写 | 是 | ✅ 已验证 | 2026-12-21 test2 host+cookie 真机：build_context+build_tokens→/check→/transform 返回 designData+schema（title "＞(微流程.过滤条件.迁移批次行明细.版本号,1)"）；依赖的 CurlBackend 无 eval 已在 expression_api._post 修回退 |
 | `entity_rule_publish` | 写 | 是 | ✅ 已验证 | 2026-12-21 datamigration 真机：entity_rule_body(groupType=1,state=20, BRANCH 条件用 expression_build.make_expression 的 1>0 布尔表达式)→udc_write pre_check checkSchema 过→create→列表回读(id+name)VERIFIED→microflow.delete findById absent VERIFIED，规则清零 |

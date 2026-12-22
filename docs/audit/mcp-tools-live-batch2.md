@@ -178,3 +178,8 @@ expression   1   expression_catalog
 - 追加 2026-12-21 expression_verify 修复后真机（test2 host+cookie）：SYSTEM currentDate rt=DATE、1>0 rt=BOOLEAN 均 check BOOT_0000 + transform executableExpr；CONSTANT 'true' rt=BOOLEAN 报 FORMULA_6901（字面量分析类型是 STRING，这是事实不是 bug）。
 - 追加 2026-12-21 entity_rule 全链（datamigration）：entity_rule_body+make_expression(1>0 BOOLEAN) → checkSchema 过 → create(-304013137860946637) → udcMicroflowSearchEntityRulePost（content 直接是 list 不是 {rows}）命中 id+name → microflow.delete → findById absent；已登记 readback，READBACK-BLOCKED 4→3 条。
 - 追加 2026-12-21 expression_filter 真机（test2 host+cookie）：field=version GT 1 → /check→/transform 拿到 designData+schema（title 含「微流程.过滤条件.迁移批次行明细.版本号」）。
+- 追加 2026-12-21 excel 模板（datamigration）：excel_template_body(+column)→/service/udc/excel/create-template BOOT_0000 content=8516307076167409306→/service/udc/excel/search 回读 VERIFIED→/service/udc/excel/delete→search absent VERIFIED（旧 BROKEN/404 不复现）。
+- 追加 2026-12-21 microflow_create_body（datamigration）：microflow_trigger(MANUAL)+microflow_data_schema(空 nodes)→udc/microflow/create BOOT_0000 content=8216733017873275984→findById 回读 VERIFIED→udc.microflow.delete content=true + findById absent VERIFIED。空骨架后端链；含节点业务微流程仍按铁律 UI 点检查。
+- 追加 2026-12-21 app_deploy_body（datamigration）：deploy_normal(TEST/ALL) BOOT_0000 content.validate=true deployId=-6256212142069990047→application/appVersion/{appGuid} 轮询 TEST 行 PUBLISHING→SUCCESS。
+- 2026-12-21 压测结论：datamigration 16 页全 DETAIL/OTHER 无 LIST 页 → filter_plan_body 缺真实 pageId+udcDataGridView 控件，未跑（不造假样本）。
+- 2026-12-21 新增 `docs/operation-contracts/udc/WRITE-CALL-CHAINS.md`（registry 生成：71 条写契约 operation→请求→构造器→回读→状态）与 `docs/operation-contracts/udc/setting/refer-config-contracts.md`。

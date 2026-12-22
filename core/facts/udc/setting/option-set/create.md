@@ -121,3 +121,7 @@ BPM 引擎选项集 dataType = "<Java 全类名>"
 | 批量删除 content=0 语义 | **UNVERIFIED** | 空 body 返回 `content:0`，不确定是"删 0 条"还是"参数错" |
 | 分组删除 | **UNVERIFIED** | 未探测 |
 | 页面 tab 的新建按钮定位 | **已记录** | 选项集 tab 必须先选中树节点才出现「新建」；且页面有多层嵌套 tab，`.ant-tabs-tabpane-active` 会同时匹配外层 |
+
+## 2026-12-21 LIVE（name 约束）
+- 选项集项 `udcUdcEnumItemPost` 的 `name` 槽位只许大写字母+下划线（正则 ^[A-Z_]+$）：带数字（如 `XZVERIFY170125ONE`）报 `UDC_ENUM_0002 The code contains only uppercase letters and underscores`；`caption` 是中文显示名、`code` 是整数。
+- 全链真机（datamigration 2026-12-21）：category→set→item→batch_delete→category.delete 五步回读全 VERIFIED。

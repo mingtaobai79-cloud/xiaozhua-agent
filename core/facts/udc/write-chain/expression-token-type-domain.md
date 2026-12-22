@@ -168,3 +168,8 @@ CFR 派生规则（两侧对称）：
   未做 15×15 全矩阵。
 - 短名通路 B 的**函数表全量**未枚举（只证了存在性与类型来源）。
 - `FORMULA_6049`/`6066`/`6069` 由 CFR 定域，本轮**未逐条 LIVE 复现**（标 UNVERIFIED）。
+
+## 2026-12-21 工具链修正（host+cookie 通道）
+- `expression_verify` 工具裸形 `{tokens, context, resultType}` 要先归一化成 dataSchema `{schema}` 形，否则 `resultTypeInfo` 读成 None → `FORMULA_6003 不支持的返回值类型: null`（`expression_api._as_expr`）。
+- `expression_api._post` 需兼容 `CurlBackend`（只有 `._post(path,body)` 无 `.eval`）。
+- 真机（test2）：SYSTEM currentDate rt=DATE、`CONSTANT 1 > 0` rt=BOOLEAN 均 check BOOT_0000 + transform 返回 executableExpr；`CONSTANT 'true'` rt=BOOLEAN 报 FORMULA_6901（字面量分析类型是 STRING）。
