@@ -250,3 +250,33 @@ def test_verify_expression_check_content_false_is_fail():
     d = _FakeDriver(resp, _ok_transform())
     r = verify_expression(d, _expr())
     assert r["check"]["ok"] is False
+
+
+def test_verify_expression_accepts_raw_tool_shape():
+    """工具入口是裸 {tokens, context, resultType}：不归一化会读成 resultTypeInfo=None → FORMULA_6003。"""
+    from components.udc.microflow.expression_api import _as_expr
+    raw = {"tokens": TOKENS, "context": CONTEXT, "resultType": "BOOLEAN", "isMultiSelect": False}
+    dto = build_save_dto(_as_expr(raw))
+    assert dto["resultTypeInfo"] == "BOOLEAN"
+    assert len(dto["tokens"]) == 3
+    assert dto["schemas"][0][SCHEMA_MARKER_KEY] is True
+
+
+def test_verify_expression_works_through_curl_backend_without_eval():
+    """host+cookie 通道用 CurlBackend（只有 _post，无 eval）——老 _post 只认 d.eval 会 AttributeError。"""
+    class _CurlLike:
+        def __init__(self):
+            self.paths = []
+
+        def _post(self, path, body):
+            self.paths.append(path)
+            if path == "/check":
+                return {"code": "BOOT_0000", "message": "SUCCESS", "data": {"content": True}}
+            return {"code": "BOOT_0000", "message": "SUCCESS",
+                    "data": {"content": {"designData": {"tokens": TOKENS},
+                                          "runtimeData": {"executableExpr": "SIG(X > 0)"}}}}
+
+    d = _CurlLike()
+    r = verify_expression(d, _expr())
+    assert r["ok"] is True
+    assert d.paths == ["/check", "/transform"]

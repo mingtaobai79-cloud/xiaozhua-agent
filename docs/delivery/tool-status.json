@@ -473,9 +473,8 @@
       "kind": "write",
       "write": true,
       "auth": true,
-      "status": "PARTIAL",
-      "note": "传输链路已通（平台回 traceId），token 结构未定",
-      "blocker": "传 CONSTANT token 报 FORMULA_6003 不支持的返回值类型: null，token 结构待查"
+      "status": "VERIFIED",
+      "note": "修两处：① 工具裸形 {tokens,context,resultType} 归一化为 dataSchema 形状（原来 parse 读 resultTypeInfo=None→FORMULA_6003）② CurlBackend 只有 _post 无 eval，_post 加回退（host+cookie 通道原来 AttributeError）。2026-12-21 test2 真机：SYSTEM system.currentDate rt=DATE、CONSTANT 1 > 0 rt=BOOLEAN 两条 check BOOT_0000 + transform 返回 executableExpr"
     },
     {
       "key": "expression_filter",
@@ -484,7 +483,7 @@
       "auth": true,
       "status": "UNVERIFIED",
       "note": "需 entity_model 参数，未跑通",
-      "blocker": "依赖 expression_verify 的 token 结构"
+      "blocker": "expression_verify 已修并真机通过（2026-12-21），filter 自身构造+后端验未真机跑"
     },
     {
       "key": "entity_rule_publish",

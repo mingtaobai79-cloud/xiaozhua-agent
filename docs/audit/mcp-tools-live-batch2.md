@@ -174,3 +174,5 @@ expression   1   expression_catalog
   回读 `udcEnumSearchNoPagePost` 命中 id+code（`VERIFIED`）；再 `udc.enum.batch_delete {ids:[id]}` → 同一读面 `absent`（`VERIFIED`）。
 - 结论：`env=` 通道、自动信封、读面回读三件在真机连通；`udc.enum.create/batch_delete` 闭环自建自删、无残留。
 - 追加 2026-12-21 选项集链（同一应用）：`option_set_category_body`/`option_set_body`/`option_set_item_body` 全链真机闭环（5 步全 VERIFIED）；★选项集项 `name` 槽位只许大写字母+下划线（带数字报 `UDC_ENUM_0002`），caption=中文显示名、code=整数。
+- 追加 2026-12-21 参照配置 update 样本（datamigration）：create groupId=-5459002063781691128 → update caption → 分组列表同 id 且 caption=请求值 → delete-by-group-id absent（全 VERIFIED）；update 写响应 content=1（行数，不是 id）。已登记 readback，READBACK-BLOCKED 5→4 条。
+- 追加 2026-12-21 expression_verify 修复后真机（test2 host+cookie）：SYSTEM currentDate rt=DATE、1>0 rt=BOOLEAN 均 check BOOT_0000 + transform executableExpr；CONSTANT 'true' rt=BOOLEAN 报 FORMULA_6901（字面量分析类型是 STRING，这是事实不是 bug）。

@@ -3,10 +3,10 @@
 UDC / SPI 平台的操作能力包（MCP）。给 Hermes、Codex、Claude Code 这类宿主用，
 让 AI 以用户身份经平台接口真实操作 —— 建实体、配枚举、发规则、出报文。
 
-**76 个 MCP 工具**，其中平台侧 51 个（**26 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
+**76 个 MCP 工具**，其中平台侧 51 个（**27 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
 本地工具 25 个装上即可用。其余逐项标注状态与阻塞原因（见第 2 节生成的清单）。
 
-Test collection: `3558 tests collected`
+Test collection: `3560 tests collected`
 
 ---
 
@@ -150,12 +150,12 @@ printf '%s\n%s\n' \
 
 > 本表由 `tools/core/delivery/gen_tool_table.py` 从 `docs/delivery/tool-status.json` 生成，**不要手改**。
 
-合计 **76** 个工具：平台侧 51 个（其中 **26** 个真机验证过），本地工具 25 个。
+合计 **76** 个工具：平台侧 51 个（其中 **27** 个真机验证过），本地工具 25 个。
 
 | 状态 | 数量 |
 |---|---:|
-| ✅ 已验证 | 51 |
-| ◐ 部分验证 | 4 |
+| ✅ 已验证 | 52 |
+| ◐ 部分验证 | 3 |
 | ⚠ 未验证 | 14 |
 | 🔒 需授权 | 5 |
 | ❌ 已知不通 | 2 |
@@ -204,8 +204,8 @@ printf '%s\n%s\n' \
 | `detail_page_schema` | 写 | — | ⚠ 未验证 | 同上 |
 | `custom_page_scaffold` | 写 | — | ⚠ 未验证 | 同上 |
 | `filter_plan_body` | 写 | — | ⚠ 未验证 | 未闭环 |
-| `expression_verify` | 写 | 是 | ◐ 部分验证 | 传 CONSTANT token 报 FORMULA_6003 不支持的返回值类型: null，token 结构待查 |
-| `expression_filter` | 写 | 是 | ⚠ 未验证 | 依赖 expression_verify 的 token 结构 |
+| `expression_verify` | 写 | 是 | ✅ 已验证 | 修两处：① 工具裸形 {tokens,context,resultType} 归一化为 dataSchema 形状（原来 parse 读 resultTypeInfo=None→FORMULA_6003）② CurlBackend 只有 _post 无 eval，_post 加回退（host+cookie 通道原来 AttributeError）。2026-12-21 test2 真机：SYSTEM system.currentDate rt=DATE、CONSTANT 1 > 0 rt=BOOLEAN 两条 check BOOT_0000 + transform 返回 executableExpr |
+| `expression_filter` | 写 | 是 | ⚠ 未验证 | expression_verify 已修并真机通过（2026-12-21），filter 自身构造+后端验未真机跑 |
 | `entity_rule_publish` | 写 | 是 | ⚠ 未验证 | 发布不可逆，未授权 |
 | `build_watch` | 写 | 是 | ◐ 部分验证 | 离线闸门已验；真实构建需凭据文件 + allow_network |
 | `logs_search` | 只读 | 是 | 🔒 需授权 | 需 GRAFANA_USER/PASSWORD 或 GRAFANA_TOKEN |
@@ -433,7 +433,7 @@ python -m pytest tests -m "offline and acceptance" -q
 **注意区分两层**：CLI 层是只读的（写操作返回 `DENIED`，规划只能 `dry-run`），
 但 MCP 工具层有真写面（见第 3 节）。任何离线输出都不能被解读为 `LIVE PASS`。
 
-Test collection: `3558 tests collected`。收集数量不等于通过数量。
+Test collection: `3560 tests collected`。收集数量不等于通过数量。
 真机验证记录在 `docs/audit/mcp-*-live-*.md`。
 
 ---

@@ -100,6 +100,10 @@ def build_save_dto(expr: dict) -> dict:
 
 
 def _post(d, path: str, body: dict) -> dict:
+    # CurlBackend 只有 ._post(path, body)→dict，没有 .eval；老代码只认 eval → host+cookie 通道 AttributeError。
+    if not hasattr(d, "eval") and hasattr(d, "_post"):
+        j = d._post(path, body)
+        return {"status": 200, "json": j, "raw": json.dumps(j, ensure_ascii=False)[:1500]}
     expr = _FETCH_JS % {
         "url": json.dumps(EXPRESSION_PREFIX + path),
         "body": json.dumps(json.dumps(body, ensure_ascii=False)),
@@ -146,8 +150,25 @@ def transform_expression_remote(d, dto: dict) -> dict:
     return v
 
 
+def _as_expr(expr: dict) -> dict:
+    """工具入口给的是裸 {tokens, context, resultType}；parse_expression 只认 dataSchema 的
+    {schema} 形状 —— 不归一化就会把 resultTypeInfo 读成 None → FORMULA_6003（不支持的返回值类型: null）。"""
+    if isinstance(expr, dict) and "schema" not in expr and "tokens" in expr:
+        dd = {
+            "resultTypeInfo": expr.get("resultType") or expr.get("resultTypeInfo") or "BOOLEAN",
+            "terminalType": expr.get("terminalType") or "BACKEND",
+            "context": expr.get("context") or [],
+            "tokens": expr.get("tokens") or [],
+            "isMultiSelect": bool(expr.get("isMultiSelect", False)),
+        }
+        return {"title": expr.get("title") or "",
+                "schema": json.dumps({"designData": dd, "runtimeData": {}}, ensure_ascii=False)}
+    return expr
+
+
 def verify_expression(d, expr: dict) -> dict:
     """一条表达式的完整校验：先 check 再 transform，并比对库中 executableExpr。"""
+    expr = _as_expr(expr)
     info = parse_expression(expr)
     dto = build_save_dto(expr)
 

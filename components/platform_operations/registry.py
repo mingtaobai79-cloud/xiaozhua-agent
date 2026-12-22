@@ -1320,12 +1320,14 @@ class UdcOperationRegistry:
         contracts["udc.refer.config.update"] = UdcOperationContract(
             "udc.refer.config.update", "POST", "graphql?udcReferConfigUpdateConfigInfoPost",
             "udcReferConfigUpdateConfigInfoPostInputBody：refer_config_body 产物（id 非 null 的那一支）",
-            "GraphQL data.<op>.data.content（未取证）", OperationStatus.UNVERIFIED, True,
+            "GraphQL data.<op>.data.content（LIVE 2026-12-21：content=1=受影响行数，不是 id）", OperationStatus.OBSERVED, True,
             [{"source": "components/udc/graphql_write_ops.py:106-109", "evidence_level": "STATIC_CATALOG"},
              {"source": "components/udc/planner.py:180", "evidence_level": "STATIC_CATALOG"},
-             {"source": "docs/audit/udc-semantics/FUNCTION-MAP.md:214", "evidence_level": "STATIC_CATALOG"}],
-            verification_rules=("UNVERIFIED：op 名来自前端 bundle 导出表与函数映射，"
-                                "仓库内没有这条 op 的 LIVE 请求/响应样本",
+             {"source": "docs/audit/udc-semantics/FUNCTION-MAP.md:214", "evidence_level": "STATIC_CATALOG"},
+             {"source": "test2 datamigration 2026-12-21（建 groupId→update caption→分组列表同 id 且 caption=请求值→delete absent VERIFIED）",
+              "evidence_level": "LIVE", "at": "2026-12-21"}],
+            verification_rules=("LIVE 2026-12-21 datamigration：写响应 content=1（行数），不是 groupId；"
+                                "回读走 udcReferConfigGroupListPost，match id==$request.id 且 caption==$request.caption（同一条）。",
                                 "planner 按 refer_config 的 id 是否为空在 Create/Update 间选一条（planner.py:180）"),
         )
         contracts["udc.event.delete"] = UdcOperationContract(
@@ -1866,6 +1868,22 @@ class UdcOperationRegistry:
                 },
                 "match": [
                     {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "caption", "from": "request", "value": "$request.caption"},
+                ],
+                "expect": "exists",
+            },
+            # 2026-12-21 datamigration 真机：update content=1，分组列表同 id 下 caption 变为请求值（同 id 一条）。
+            "udc.refer.config.update": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcReferConfigGroupListPost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcReferConfigGroupListPostInputBody) "
+                              "{ data0: udcReferConfigGroupListPost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {"params": {"appId": "$app_id"}}},
+                },
+                "match": [
+                    {"field": "id", "from": "request", "value": "$request.id"},
                     {"field": "caption", "from": "request", "value": "$request.caption"},
                 ],
                 "expect": "exists",
