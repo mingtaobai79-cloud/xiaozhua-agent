@@ -19,7 +19,7 @@
 
 | builder | 契约 | 现状 | 为什么没有 readback | 下一步 |
 |---|---|---|---|---|
-| `app_dependency_body` | `udc.dependency.create_batch` | **可补，只差样本** | 读面齐全：`udcApplicationDependentApplicationSelectByConditionPost`（`params {appId}` + `sort`），2026-12-16 §26 实测 n=44，item 有 `id/depAppName/depAppCaption/depAppVersion/dependentAppType/terminalType/enableDelete/...`；缺的是**写响应 `content` 形状**没录过（create_batch 是信封产物 `params0=[{...}]` 数组，`$request.<field>` 也取不到数组内字段） | @cluade-code 跑「建依赖 → 回读 → `udc.dependency.delete_by_id` → absent」样本后，@codex 登记（注意这族契约 `status=DENIED`，发写需显式授权） |
+| `app_dependency_body` | `udc.dependency.create_batch` | 真机已跑（2026-12-21）；**不能机器匹配** | 读面齐全：`udcApplicationDependentApplicationSelectByConditionPost`（`params {appId}` + `sort`），2026-12-16 §26 实测 n=44，item 有 `id/depAppName/depAppCaption/depAppVersion/dependentAppType/terminalType/enableDelete/...`；缺的是**写响应 `content` 形状**没录过（create_batch 是信封产物 `params0=[{...}]` 数组，`$request.<field>` 也取不到数组内字段） | @cluade-code 跑「建依赖 → 回读 → `udc.dependency.delete_by_id` → absent」样本后，@codex 登记（注意这族契约 `status=DENIED`，发写需显式授权） |
 | `app_deploy_body` | `udc.deploy.deploy_normal` | **BLOCKED（无删除面）** | 部署不可删、会触发构建/一致性检测 → 不存在「删→absent」闭环；读面只有部署历史 `application/appVersion/{appGuid}`（§26：空 body `BOOT_0000` n=2）与 `status_by_id` 轮询 | 只能做到「exists + 部署历史出现」，要另定判据；本轮不登记 |
 | `filter_plan_body` | `udc.filter.plan.create` | **BLOCKED（无读面样本）** | 写面来自 builder docstring 的 LIVE 探针（`/service/udc/udc-runtime/filter-plan/create-new`），但仓内没有登记过 filter-plan 的查询读面与删除契约样本，readback 的 match 形状无据 | 出「建→读面命中→删→absent」样本后再登记 readback |
 

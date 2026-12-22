@@ -1044,7 +1044,7 @@ class UdcOperationRegistry:
             "udc.dependency.create_batch", "POST",
             "udc/graphql?udcApplicationDependentApplicationCreateBatchPost",
             'body {params0:[{appId,depAppName,depAppCaption,depAppVersion,depAppBasePackage,'
-            'dependentAppType}]}', "GraphQL data0.data.content", OperationStatus.DENIED, True,
+            'dependentAppType}]}', "GraphQL data0.data.content", OperationStatus.OBSERVED, True,
             [dict(dep_ev)], ("params0",),
             ("「添加依赖」→ 确定 的写口。已实测一次（公告 5.3.98，dependentAppType=SERVICE，"
              "depAppBasePackage=com.seeyon），随后立即移除复原",
@@ -1055,7 +1055,7 @@ class UdcOperationRegistry:
         contracts["udc.dependency.delete_by_id"] = UdcOperationContract(
             "udc.dependency.delete_by_id", "POST",
             "udc/graphql?udcApplicationDependentApplicationDeleteByIdPost",
-            'body {params0:{id}}', "GraphQL data0.data.content", OperationStatus.DENIED, True,
+            'body {params0:{id}}', "GraphQL data0.data.content", OperationStatus.OBSERVED, True,
             [dict(dep_ev)], ("params0",),
             ("「移除」→ popconfirm「确定移除该依赖应用?」→ 确定。已实测一次（id 为依赖行 id，非 appId）",
              "点「移除」本身不发请求，**必须在 popconfirm 里再点确定**；只点移除不会产生任何网络事件",

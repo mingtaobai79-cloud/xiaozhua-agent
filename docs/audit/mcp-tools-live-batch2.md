@@ -183,3 +183,4 @@ expression   1   expression_catalog
 - 追加 2026-12-21 app_deploy_body（datamigration）：deploy_normal(TEST/ALL) BOOT_0000 content.validate=true deployId=-6256212142069990047→application/appVersion/{appGuid} 轮询 TEST 行 PUBLISHING→SUCCESS。
 - 2026-12-21 压测结论：datamigration 16 页全 DETAIL/OTHER 无 LIST 页 → filter_plan_body 缺真实 pageId+udcDataGridView 控件，未跑（不造假样本）。
 - 2026-12-21 新增 `docs/operation-contracts/udc/WRITE-CALL-CHAINS.md`（registry 生成：71 条写契约 operation→请求→构造器→回读→状态）与 `docs/operation-contracts/udc/setting/refer-config-contracts.md`。
+- 追加 2026-12-21 依赖链（datamigration，用户授权后）：udcMetaDataSearchAvailableAppMultiVersionPost(params {appId,keyword} + pageInfo, mutation 根) 候选 37 行 → app_dependency_body(公告 5.3.98/SERVICE/com.seeyon) → create_batch content=1 → 列表 44→45 行新 id 3435663515468812677(enableDelete=true) → GraphQL delete_by_id {params0:{id}} → 同读面 match id absent VERIFIED → 列表 45→44。
