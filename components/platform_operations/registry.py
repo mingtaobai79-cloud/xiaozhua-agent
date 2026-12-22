@@ -1888,6 +1888,25 @@ class UdcOperationRegistry:
                 ],
                 "expect": "exists",
             },
+            # 2026-12-21 datamigration 真机：checkSchema 过→create content=规则id→列表命中(name/id)→microflow.delete→findById absent。
+            "udc.entity.rule.publish": {
+                "method": "POST",
+                "path": "/service/udc/graphql?udcMicroflowSearchEntityRulePost",
+                "body": {
+                    "query": ("query graphqlLoader ($params0: udcMicroflowSearchEntityRulePostInputBody) "
+                              "{ data0: udcMicroflowSearchEntityRulePost(body: $params0) "
+                              "{ code data { content } message status } }"),
+                    "variables": {"params0": {
+                        "pageInfo": {"pageNumber": 1, "pageSize": 50},
+                        "params": {"sourceId": "$request.sourceId"},
+                    }},
+                },
+                "match": [
+                    {"field": "id", "from": "response", "value": "$content"},
+                    {"field": "name", "from": "request", "value": "$request.name"},
+                ],
+                "expect": "exists",
+            },
             # 删后回读（样本 §7.1/§7.2）：同读面，expect absent；id 来自删除请求本身。
             "udc.event.delete": {
                 "method": "POST",

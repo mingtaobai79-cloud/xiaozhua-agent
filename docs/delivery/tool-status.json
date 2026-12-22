@@ -481,18 +481,16 @@
       "kind": "write",
       "write": true,
       "auth": true,
-      "status": "UNVERIFIED",
-      "note": "需 entity_model 参数，未跑通",
-      "blocker": "expression_verify 已修并真机通过（2026-12-21），filter 自身构造+后端验未真机跑"
+      "status": "VERIFIED",
+      "note": "2026-12-21 test2 host+cookie 真机：build_context+build_tokens→/check→/transform 返回 designData+schema（title \"＞(微流程.过滤条件.迁移批次行明细.版本号,1)\"）；依赖的 CurlBackend 无 eval 已在 expression_api._post 修回退"
     },
     {
       "key": "entity_rule_publish",
       "kind": "write",
       "write": true,
       "auth": true,
-      "status": "UNVERIFIED",
-      "note": "会真发请求发布实体规则",
-      "blocker": "发布不可逆，未授权"
+      "status": "VERIFIED",
+      "note": "2026-12-21 datamigration 真机：entity_rule_body(groupType=1,state=20, BRANCH 条件用 expression_build.make_expression 的 1>0 布尔表达式)→udc_write pre_check checkSchema 过→create→列表回读(id+name)VERIFIED→microflow.delete findById absent VERIFIED，规则清零"
     },
     {
       "key": "business_plan",

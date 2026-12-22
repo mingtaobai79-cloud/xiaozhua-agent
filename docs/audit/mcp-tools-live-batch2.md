@@ -176,3 +176,5 @@ expression   1   expression_catalog
 - 追加 2026-12-21 选项集链（同一应用）：`option_set_category_body`/`option_set_body`/`option_set_item_body` 全链真机闭环（5 步全 VERIFIED）；★选项集项 `name` 槽位只许大写字母+下划线（带数字报 `UDC_ENUM_0002`），caption=中文显示名、code=整数。
 - 追加 2026-12-21 参照配置 update 样本（datamigration）：create groupId=-5459002063781691128 → update caption → 分组列表同 id 且 caption=请求值 → delete-by-group-id absent（全 VERIFIED）；update 写响应 content=1（行数，不是 id）。已登记 readback，READBACK-BLOCKED 5→4 条。
 - 追加 2026-12-21 expression_verify 修复后真机（test2 host+cookie）：SYSTEM currentDate rt=DATE、1>0 rt=BOOLEAN 均 check BOOT_0000 + transform executableExpr；CONSTANT 'true' rt=BOOLEAN 报 FORMULA_6901（字面量分析类型是 STRING，这是事实不是 bug）。
+- 追加 2026-12-21 entity_rule 全链（datamigration）：entity_rule_body+make_expression(1>0 BOOLEAN) → checkSchema 过 → create(-304013137860946637) → udcMicroflowSearchEntityRulePost（content 直接是 list 不是 {rows}）命中 id+name → microflow.delete → findById absent；已登记 readback，READBACK-BLOCKED 4→3 条。
+- 追加 2026-12-21 expression_filter 真机（test2 host+cookie）：field=version GT 1 → /check→/transform 拿到 designData+schema（title 含「微流程.过滤条件.迁移批次行明细.版本号」）。

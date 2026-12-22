@@ -38,7 +38,7 @@ def test_ledger_exists_and_names_every_builder_contract_without_readback():
 def test_ledger_table_matches_current_gap_count():
     rows = _builder_rows()
     missing = [k for k, (bb, has_rb) in rows.items() if not has_rb]
-    assert len(missing) == 4, f"欠账数变了（{len(missing)}: {missing}）→ 同步 READBACK-BLOCKED.md"
+    assert len(missing) == 3, f"欠账数变了（{len(missing)}: {missing}）→ 同步 READBACK-BLOCKED.md"
 
 
 def test_every_blocked_row_has_a_reason_not_just_a_name():
