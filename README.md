@@ -3,7 +3,7 @@
 UDC / SPI 平台的操作能力包（MCP）。给 Hermes、Codex、Claude Code 这类宿主用，
 让 AI 以用户身份经平台接口真实操作 —— 建实体、配枚举、发规则、出报文。
 
-**76 个 MCP 工具**，其中平台侧 51 个（**24 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
+**76 个 MCP 工具**，其中平台侧 51 个（**26 个**在 test2 真机跑过完整闭环 create → 回读 → delete），
 本地工具 25 个装上即可用。其余逐项标注状态与阻塞原因（见第 2 节生成的清单）。
 
 Test collection: `3558 tests collected`
@@ -150,13 +150,13 @@ printf '%s\n%s\n' \
 
 > 本表由 `tools/core/delivery/gen_tool_table.py` 从 `docs/delivery/tool-status.json` 生成，**不要手改**。
 
-合计 **76** 个工具：平台侧 51 个（其中 **24** 个真机验证过），本地工具 25 个。
+合计 **76** 个工具：平台侧 51 个（其中 **26** 个真机验证过），本地工具 25 个。
 
 | 状态 | 数量 |
 |---|---:|
-| ✅ 已验证 | 49 |
+| ✅ 已验证 | 51 |
 | ◐ 部分验证 | 4 |
-| ⚠ 未验证 | 16 |
+| ⚠ 未验证 | 14 |
 | 🔒 需授权 | 5 |
 | ❌ 已知不通 | 2 |
 
@@ -169,8 +169,8 @@ printf '%s\n%s\n' \
 | `enum_body` | 写 | — | ✅ 已验证 | udcEnumPost；已建/查/删闭环 |
 | `enum_item_body` | 写 | — | ✅ 已验证 | udcEnumItemPost；随 enum 删除 |
 | `option_set_category_body` | 写 | — | ✅ 已验证 | udcUdcEnumCategoryPost；已建/查/删闭环 |
-| `option_set_body` | 写 | — | ⚠ 未验证 | 同域 option_set_category_body 已验，但 body 与项未真机跑 |
-| `option_set_item_body` | 写 | — | ⚠ 未验证 | 需先建 option_set_body 才能验 |
+| `option_set_body` | 写 | — | ✅ 已验证 | 2026-12-21 datamigration(test2) 真机闭环：category→set→item→batch_delete→category.delete 全 VERIFIED |
+| `option_set_item_body` | 写 | — | ✅ 已验证 | 2026-12-21 datamigration(test2) 真机：item create 回读 VERIFIED；★name 槽位必须全大写字母+下划线（含数字报 UDC_ENUM_0002），不禁在 caption/code |
 | `attribute_set_body` | 写 | — | ✅ 已验证 | REST /udc/attributeSet；已建/删闭环 |
 | `attribute_set_field_body` | 写 | — | ✅ 已验证 | udcEntityAttributePost；随字段集删除 |
 | `parameter_body` | 写 | — | ✅ 已验证 | udcCtpParameterDefinitonPost；已建/删闭环 |

@@ -137,18 +137,16 @@
       "kind": "write",
       "write": true,
       "auth": false,
-      "status": "UNVERIFIED",
-      "note": "选项集主体；batch1 只验了分类，主体与项未单独闭环",
-      "blocker": "同域 option_set_category_body 已验，但 body 与项未真机跑"
+      "status": "VERIFIED",
+      "note": "2026-12-21 datamigration(test2) 真机闭环：category→set→item→batch_delete→category.delete 全 VERIFIED"
     },
     {
       "key": "option_set_item_body",
       "kind": "write",
       "write": true,
       "auth": false,
-      "status": "UNVERIFIED",
-      "note": "选项集项；随父删除，未单独验",
-      "blocker": "需先建 option_set_body 才能验"
+      "status": "VERIFIED",
+      "note": "2026-12-21 datamigration(test2) 真机：item create 回读 VERIFIED；★name 槽位必须全大写字母+下划线（含数字报 UDC_ENUM_0002），不禁在 caption/code"
     },
     {
       "key": "attribute_set_body",

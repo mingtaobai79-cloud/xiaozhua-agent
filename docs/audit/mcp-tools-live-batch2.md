@@ -173,3 +173,4 @@ expression   1   expression_catalog
 - 样本：`udc.enum.create`（`enum_body` 裸 DTO）→ `udc_write` 自动包 `udcEnumPostInputBody` 查询信封 → `BOOT_0000`，
   回读 `udcEnumSearchNoPagePost` 命中 id+code（`VERIFIED`）；再 `udc.enum.batch_delete {ids:[id]}` → 同一读面 `absent`（`VERIFIED`）。
 - 结论：`env=` 通道、自动信封、读面回读三件在真机连通；`udc.enum.create/batch_delete` 闭环自建自删、无残留。
+- 追加 2026-12-21 选项集链（同一应用）：`option_set_category_body`/`option_set_body`/`option_set_item_body` 全链真机闭环（5 步全 VERIFIED）；★选项集项 `name` 槽位只许大写字母+下划线（带数字报 `UDC_ENUM_0002`），caption=中文显示名、code=整数。
