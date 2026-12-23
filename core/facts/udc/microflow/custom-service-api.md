@@ -1,5 +1,7 @@
 # 自定义服务节点 —— 接口链路与 GraphQL 契约（用户贴 body，2026-10-25）
 
+> **别混**：「自定义服务节点」是**标准微流程**（`type=SERVICE`）里的一个节点类型，不是「自定义微流程」（`type=CUSTOM`，无节点，写 Java 扩展）。
+
 自定义服务节点是「选应用 → 选服务 → 选方法 → 加载方法出入参」的链路，全程走 GraphQL。
 接口名 = `udcMicroflow + 动词 + 对象 + Post`，POST `/service/udc/graphql`，query string 带 operation 名（可多 operation `&` 合并批量）。
 

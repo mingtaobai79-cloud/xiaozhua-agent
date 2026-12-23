@@ -1,5 +1,7 @@
 # standard-product｜UDC 自定义微流程接口与传参（后端 extend 工程）
 
+> **范围边界（2026-12-21 扫描补）**：本文手写的是**自定义微流程**（`type=CUSTOM`，无节点，实现 `CustomMicroFlowService`）。其中 §7.2 `MicroFlowProxyAppMicroFlow.invokeAppServiceMethod` 是**标准微流程**（`type=SERVICE`，页面搭节点）里「调用 AppService / 自定义服务节点」的运行时落点，两类不是一回事，别把节点语义套到自定义微流程上。
+
 > 本格回答**「我要继承谁、覆写哪个方法、参数是什么类型」**。
 > 数据来自 **91 个构件**的 javap 全量签名（84 个原始标品构件 + udc-biz / udc-web / udc-cicd /
 > app-approval-facade / m5-facade + udc-extend + udc-plugin-api），

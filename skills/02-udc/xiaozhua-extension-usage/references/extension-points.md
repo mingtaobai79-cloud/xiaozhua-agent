@@ -71,6 +71,8 @@ UDC 接口     274 = 250 真接口 + 24 注解
 
 ## 五、微流程扩展
 
+> 两类分开：**标准微流程**（`type=SERVICE`，页面搭节点，`invokeAppServiceMethod` 是「调用 AppService/自定义服务节点」的落点）≠ **自定义微流程**（`type=CUSTOM`，无节点，手写 `CustomMicroFlowService`/`CustomMicroFlowAppService` 实现）。
+
 微流程被调入口：
 ```java
 Object MicroFlowProxyAppMicroFlow.invokeAppServiceMethod(MicroFlowRestRequestDto req);
