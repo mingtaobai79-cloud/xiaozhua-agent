@@ -1411,11 +1411,13 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
                         "（启动时一次性 glob 扫描）",
             },
             "custom_microflow": {
-                "facts": "同 flow 域",
-                "contracts": "同 flow 域",
-                "tools": MF_TOOLS,
-                "status": "WIRED",
-                "note": "自定义微流程 = flow 域的 SERVICE 型；工具与 flow 共用",
+                "facts": "core/facts/udc/microflow/00-TWO-KINDS-MUST-SEPARATE.md §3 "
+                         "+ docs/audit/udc-semantics/CUSTOM-TRIGGER-JAVA-CONTRACT.md",
+                "contracts": "无（写 Java 扩展，不走微流程画布）",
+                "tools": ["xiaozhua_spi_catalog"],
+                "status": "REFERENCE_ONLY",
+                "note": "自定义微流程 = 写 Java 扩展（CustomMicroFlowService / SPI，无节点、无 56 actionType、禁 DB 断言）；"
+                        "microflow_* 工具是标准微流程（页面搭节点），两套不共用",
             },
         }
         if domain:
