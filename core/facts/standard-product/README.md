@@ -168,7 +168,7 @@ INDEX L118 那一行是前 25 份的**逐格摘要**（7886 字符的单行）�
 ```
 cplib/*.jar (221 个)
   → build_batch2_fast.py   (批量 javap -p -constants，每批 80 类)
-  → batch2/<构件>.json
+  → extension-surface-full/<构件>.json
   → index_backend_interfaces.py  (官方脚本)
   → interfaces.json
   → emit_package_surfaces / emit_interface_inventory / emit_constants

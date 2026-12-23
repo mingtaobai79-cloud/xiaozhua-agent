@@ -22,7 +22,7 @@
 
 ## 3. Input
 
-`docs/audit/artifacts/extension-surface-<日期>/` 下的 batch2 包签名件与 `symbols-udc-extend.json`
+`docs/audit/artifacts/extension-surface-<日期>/` 下的 extension-surface-full 包签名件与 `symbols-udc-extend.json`
 （每件含 `classes[].javap` 原文，本格是它的结构化归纳，不重新反编译）
 
 ## 4. Required
@@ -367,7 +367,7 @@ JSON         UdcJsonUtils (8)
 
 | 扩展点 | abstract | 平台实现 | 干什么 |
 |---|---|---|---|
-| `CodeTask` | 1 | 50 | 代码生成任务，每个生成物一个 Task |
+| `CodeTask` | 1 | 52 | 代码生成任务，每个生成物一个 Task |
 | `TransportHandler` | 1 | 32 | 导出：把 schema 某一段写成文件 |
 | `Importable` | 1 | 29 | 导入 |
 | `AppMetaDataContextPostProcess` | 1 | 27 | 元数据构建后处理 |
@@ -411,7 +411,7 @@ JSON         UdcJsonUtils (8)
             --include com/seeyon/udc/ --javap <javap> --limit 2000 --emit symbols-udc-plugin-api.json
         # ↑ --limit 默认 60，不加会按字母序静默截断
         python tools/core/platform/index_backend_interfaces.py --artifacts <dir> \
-            --packages <batch2 全部 84 个构件名> udc-extend udc-plugin-api --emit interfaces.json
+            --packages <extension-surface-full 全部 84 个构件名> udc-extend udc-plugin-api --emit interfaces.json
 ③ 校验  每个类的 methods[].signature 都是 javap 原文一行；method_index 里每个条目必须能在 classes 找到
 ④ 抽验  四族 4 个接口契约 + 21 个实现类 + MicroFlowProxyAppMicroFlow(5) +
         MicroFlowRestPathMetadataDto(14) + TransportData/BaseTransportData/AppContext/CodeContext

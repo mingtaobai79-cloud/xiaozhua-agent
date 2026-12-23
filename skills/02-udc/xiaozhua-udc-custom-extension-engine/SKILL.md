@@ -304,7 +304,7 @@ AppService 层 Service 方法的包装（平台生成的 facade DTO 契约层）
       tools/core/platform/emit_domain_surfaces.py        按标品域导逐字签名表（→ domains/<域>.md）
       tools/core/platform/emit_package_surfaces.py       按构件一包一份（→ packages/<构件>.md）
       tools/core/platform/scan_registration.py           扫 jar 的 META-INF/services + spring.factories（→ registration-scan.json）
-证据  docs/audit/artifacts/extension-surface-20261118/batch2/  清单内 84 包签名件 + _index.json
+证据  docs/audit/artifacts/extension-surface-full/  清单内 84 包签名件 + _index.json
       （**是目标清单不是全量**：还须补 udc-biz / udc-web / udc-cicd；同一目录的 surface.json
         是工程相关采集产物，不作结论引用）
       docs/audit/artifacts/frontend-surface-*/surface.json       前端 50 包递归符号面（xiaozhua_packages[].symbols）
@@ -478,7 +478,7 @@ python tools/core/platform/extract_extension_surface.py \
 任何「梳理完了」的判断，先拿**可验证的总量**做分母，写出「已覆盖 / 总量」再下结论，
 不要用没有分母的「已梳理」这种话。
 
-- **后端分母不能取清单。** `batch2/_batch_targets.json` 与 `_index.json` 的 `totals`
+- **后端分母不能取清单。** `` 与 `_index.json` 的 `totals`
   是**人手写的目标清单**，不是磁盘真相：它只列了 6 个 udc 构件，漏掉 `udc-biz`
   （2380 类，平台全部 `TransportHandler` / `Importable` / `SaveAsHandler` /
   `AppMetaDataContextPostProcess` 真实现都在里面），也漏了 `udc-web` / `udc-cicd`。

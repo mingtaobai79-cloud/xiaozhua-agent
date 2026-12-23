@@ -133,7 +133,7 @@ provider model 管理（`addProviderModel` / `clearProviderModule`）。
 ## 8. Evidence
 
 ```
-① 路径  docs/audit/artifacts/extension-surface-20261118/batch2/boot-starter-dubbo.json
+① 路径  docs/audit/artifacts/extension-surface-20261118/extension-surface-full/boot-starter-dubbo.json
         （48 类 / 4 接口 / 220 方法）
         文件内只有 artifact 名与版本，无工程/环境信息
 ② 复现  uv run --no-project python tools/core/platform/extract_jar_symbols.py \

@@ -173,14 +173,14 @@
 
 ### 7.3 检索姿势
 
-方法级索引在 `batch2/_index.json` 的 `method_index`（69369 条），key 形如
+方法级索引在 `interfaces.json` 的 `method_index`（41339 条），key 形如
 `<artifact>/<类>#<方法>`，value 是 `[{returns, args}]`。
 
 ```bash
 # 找「哪个类有这个方法名」
 uv run --no-project python -c "
 import json
-d=json.load(open('docs/audit/artifacts/extension-surface-20261118/batch2/_index.json',encoding='utf-8'))
+d=json.load(open('docs/audit/artifacts/extension-surface-20261118/interfaces.json',encoding='utf-8'))
 for k,v in d['method_index'].items():
     if 'selectMemberByOrgId' in k: print(k, v)
 "
@@ -189,17 +189,14 @@ for k,v in d['method_index'].items():
 ## 8. Evidence
 
 ```
-① 路径  docs/audit/artifacts/extension-surface-20261118/batch2/
-        84 个 <artifact>.json（每包签名面）+ _progress.jsonl（84 条记录，成功 84）
-        + _index.json（包级索引 + 69369 条方法索引）+ _INDEX.md（人读版）
-② 复现  uv run --no-project python tools/core/platform/extract_surface_batch_par.py \
-          --targets <targets.json> --emit-dir <batch2> --progress <batch2>/_progress.jsonl \
-          --javap <javap 原生路径> --workers 10 --limit 1000
-        uv run --no-project python tools/core/platform/index_extracted_surface.py \
-          --batch-dir <batch2> --emit-json <batch2>/_index.json --emit-md <batch2>/_INDEX.md
-③ 校验  _progress.jsonl 应 84 条全 ok；_index.json 的 totals 应为
-        包 91 / 类 10414 / 接口 1145 / 方法 106005；
-        §7.2 表内每行数字都能与 _index.json 的 packages[] 逐项对上。
+① 路径  docs/audit/artifacts/extension-surface-20261118/interfaces.json（60.3 MB）
+        sources{包:{jar,classes,total_methods}} · classes{fqcn:{kind,decl,extends,implements,methods[],fields[]}}
+        • method_index 41339 条（2026-11-18 重建索引）
+        配套件 interface-inventory.md（1144 接口）· extension-points.md（150 扩展点）· action-index.md
+        docs/audit/artifacts/extension-surface-full/（178 个构件级签名 json）
+② 复现  uv run --no-project python tools/core/platform/extract_jar_symbols.py + index_backend_interfaces.py
+（见 core/facts/standard-product/README.md「索引已重建」）
+③ 校验  91 个构件 → 10453 类 / 1144 接口 / 106451 方法；§7.2 表内每行数字与 interfaces.json sources[] 对得上。
 ```
 
 ## 9. Verified

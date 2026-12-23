@@ -304,16 +304,15 @@ udc-extend / udc-plugin-api），合计 3.1 MB。每份含：接口全签名 / �
 
 ```
 ① 路径  docs/audit/artifacts/extension-surface-20261118/
-        batch2/organization-facade.json / bpm-facade.json / ctp-affair-facade.json
-        batch2/ctp-user-facade.json / cip-connector-api.json / cip-connector-facade.json
-        batch2/boot-starter-file.json / boot-starter-enums.json / boot-starter-systemvariable.json
-        batch2/_index.json（84 包汇总：7255 类 / 758 接口 / 70990 方法）
+        extension-surface-full/organization-facade.json / bpm-facade.json / ctp-affair-facade.json
+        extension-surface-full/ctp-user-facade.json / cip-connector-api.json / cip-connector-facade.json
+        extension-surface-full/boot-starter-file.json / boot-starter-enums.json / boot-starter-systemvariable.json
+        （84 包汇总：7255 类 / 758 接口 / 70990 方法）
 ② 复现  uv run --no-project python tools/core/platform/extract_surface_batch_par.py \
           --targets <targets.json> --emit-dir <out> --progress <out>/_progress.jsonl \
           --javap <javap 原生路径> --workers 10 --limit 1000
-③ 校验  本格每个类名+方法名+返回类型都能在对应 batch2/<artifact>.json 的
-        classes[].symbols.methods[] 里逐字命中；
-        顶层类/接口/方法数取自 _progress.jsonl（84 条，成功 84）。
+③ 校验  本格每个类名+方法名+返回类型都能在对应 extension-surface-full/<artifact>.json 的
+        classes[].symbols.methods[] 里逐字命中。
 ```
 
 ## 9. Verified

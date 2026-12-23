@@ -189,7 +189,7 @@ public class BaseResponse implements Serializable {
 ## 8. Evidence
 
 ```
-① 路径  docs/audit/artifacts/extension-surface-20261118/batch2/boot-core.json（整包 507 类 / 3783 方法）
+① 路径  docs/audit/artifacts/extension-surface-20261118/extension-surface-full/boot-core.json（整包 507 类 / 3783 方法）
         （33 类 / 195 方法，javap+cfr 双路；文件内只有 artifact 名与版本，无工程/环境信息）
 ② 复现  uv run --no-project python tools/core/platform/extract_jar_symbols.py \
           --jar "<按 Maven 坐标 com.seeyon:<artifact>:<ver> 解析出的 jar>" \

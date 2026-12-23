@@ -205,3 +205,14 @@ def test_acquire_session_blocked_when_proxy_on(proxy_on):
     assert out["ok"] is False and out["status"] == "BLOCKED_PROXY_ON"
     assert "http://127.0.0.1:12450" in out["reason"]
     assert out["cookies"] == {} and "s3cr3t-PW" not in str(out)
+
+
+def test_proxy_bypass_override_host_passes(proxy_on, monkeypatch):
+    """注册表 ProxyOverride 白名单里的主机不走代理：proxy_guard 放行。"""
+    monkeypatch.setattr(pg, "_bypass_patterns",
+                        lambda: ["<local>", "lowcode-test2.changhongit.com", "*.example-corp.test"])
+    assert pg.proxy_guard("https://lowcode-test2.changhongit.com") is None
+    assert pg.proxy_guard("https://a.example-corp.test") is None
+    assert pg.proxy_guard("https://other.example-corp.test") is None
+    assert pg.proxy_guard("https://example-corp.test") is None
+    assert pg.proxy_guard("https://github.com")

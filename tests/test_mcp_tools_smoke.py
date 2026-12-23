@@ -614,3 +614,7 @@ def test_custom_microflow_is_not_standard_node_toolchain(caps):
     assert t["found"] is True
     assert not any(x.startswith("xiaozhua_microflow_") for x in t["tools"]), t["tools"]
     assert "无节点" in t["note"]
+    flow = caps["capability_index"]("flow")
+    assert "标准微流程" in flow["note"], "flow 域未标注=标准微流程"
+    assert not any("microflow" in x for x in caps["capability_index"]("custom_page")["tools"])
+    assert caps["capability_index"]("flow")["tools"] != t["tools"], "flow 与 custom_microflow 不应共用工具"

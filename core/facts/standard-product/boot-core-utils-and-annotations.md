@@ -143,9 +143,9 @@ public interface DataSignExecution { Boolean envEnable(); Map SignatureList(); S
 ## 8. Evidence
 
 ```
-① 路径  docs/audit/artifacts/extension-surface-20261118/batch2/boot-core.json
+① 路径  docs/audit/artifacts/extension-surface-20261118/extension-surface-full/boot-core.json
         （507 类 / 85 接口 / 3783 方法 / 字段亦已抽）
-        batch2/boot-spi.json（3 接口 / 8 方法）
+        extension-surface-full/boot-spi.json（3 接口 / 8 方法）
 ② 复现  uv run --no-project python tools/core/platform/extract_jar_symbols.py \
           --jar "<按 Maven 坐标 com.seeyon:<artifact>:<ver> 解析出的 jar>" \
           --include com/seeyon/boot/ --javap <javap 原生路径> --limit 1000 --emit <out.json>

@@ -8,6 +8,8 @@ urllib → **代理开着时访问 test2 的 ``/service/*`` 会整段 nginx 403*
 cdp 通道（9222 浏览器）同样吃系统代理，所以两个通道都要在**发任何包之前**查。
 
 判据是 ``getproxies()`` 而不是「sakuracat 进程在不在」。
+系统代理白名单（注册表 ``ProxyOverride``，分号分隔，支持 ``<local>`` / ``*.域名``）+ ``NO_PROXY``
+命中的主机**不走代理、直接放行**（2026-12-23 实测：ProxyEnable=1 时 test2 可直连，guard 放行）。
 逃生阀：环境变量 ``XIAOZHUA_ALLOW_PROXY=1`` 时跳过检查（给确需走代理的场景）。
 本机回环（localhost / 127.0.0.1 / ::1）与文档保留域名（``.invalid`` / example.com|org|net，
 单测用）一律放行。
@@ -84,11 +86,52 @@ def _detect_proxies() -> dict[str, str]:
     return {k: v for k, v in raw.items() if k in _PROXY_SCHEMES and v}
 
 
+def _bypass_patterns() -> list[str]:
+    """系统代理白名单（注册表 ProxyOverride）+ NO_PROXY 环境变量，分号/逗号分隔。"""
+    pats: list[str] = []
+    for key in ("NO_PROXY", "no_proxy"):
+        val = os.environ.get(key)
+        if val:
+            pats += [x.strip() for x in val.split(",") if x.strip()]
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                             r"Software\Microsoft\Windows\CurrentVersion\Internet Settings") as k:
+            pats += [x.strip() for x in str(winreg.QueryValueEx(k, "ProxyOverride")[0]).split(";")
+                     if x.strip()]
+    except Exception:
+        pass
+    return pats
+
+
+def _is_bypassed(host: str, patterns: list[str]) -> bool:
+    name = _hostname(host)
+    if not name or "(" in name or " " in name:  # cdp 伪主机等非真实主机名不走白名单
+        return False
+    for raw in patterns:
+        p = raw.strip().lower()
+        if not p:
+            continue
+        if p == "*":
+            return True
+        if p == "<local>":
+            if "." not in name:
+                return True
+            continue
+        p = p.rsplit(":", 1)[0] if p.count(":") == 1 and not p.startswith("[") else p
+        cand = p[2:] if p.startswith("*.") else p.lstrip(".")
+        if name == cand or name.endswith("." + cand):
+            return True
+    return False
+
+
 def proxy_guard(host: str) -> str | None:
-    """返回拦截原因（检测到代理且目标不是本机/文档域名），放行返回 None。"""
+    """返回拦截原因（检测到代理且目标不在本机/文档域名/代理白名单），放行返回 None。"""
     if str(os.environ.get(ALLOW_ENV, "")).strip().lower() in _TRUTHY:
         return None
     if _is_exempt(host):
+        return None
+    if _is_bypassed(host, _bypass_patterns()):
         return None
     try:
         proxies = _detect_proxies()

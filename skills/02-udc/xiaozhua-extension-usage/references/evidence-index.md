@@ -21,12 +21,12 @@
 | **扩展点** | `extension-point-decision-table.md` | 60 行场景表：要干什么 → 实现哪个接口 |
 | | `extension-point-consumers.md` | 154 跨包 / 21 同包 / 8 零引用 |
 | | `extension-registration-mechanisms.md` | 四条注册通路 |
-| | `udc-microflow-extend-interfaces.md` | 微流程 128 接口 |
+| | `udc-microflow-extend-interfaces.md` | 微流程 127 接口 |
 | | `extension-project-skeleton.md` | 五模块骨架 + 只有 -ext 可写 |
 | **查询** | `business-action-index.md` | 业务动作索引（要做什么→调哪个） |
 | | `api-usage-cards.md` | 接口使用卡说明 + @DtoAttribute |
 | | `service-business-flow.md` | 业务流转两层结构 |
-| | `interface-inventory.md` | 1457 个接口全量清单
+| | `interface-inventory.md` | 1144 个接口全量清单
 | **平台面** | `platform-package-capability-index.md` | 91 构件包级能力 |
 | | `standard-product-appservice-surfaces.md` | 标准产品 AppService 面 |
 | | `standard-product-contracts.md` | 契约总表 |
@@ -39,7 +39,7 @@
 
 | 文件 | 体量 | 内容 | 生成器 |
 |---|---|---|---|
-| `interfaces.json` | 63.9 MB | 21389 类 / 1457 接口 / 327 AppService / 224320 方法 | `index_backend_interfaces.py` + `merge_biz_index.py` |
+| `interfaces.json` | 60.3 MB | 10453 类 / 1144 接口 / 322 AppService / 106451 方法 | `index_backend_interfaces.py` + `merge_biz_index.py` |
 | `dto-meta.json` | 932 KB | 1305/1331 个 DTO 的 `@DtoAttribute` | `scan_dto_meta.py` |
 | `impl-map.json` | 51 KB | 269 接口 → 实现类 | `build_impl_map.py` |
 | `action-index.md` | 125 KB | 业务动作 → 方法 → DTO → 流转 | `emit_action_index.py` |

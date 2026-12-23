@@ -276,9 +276,9 @@ src/pages/<页面标识>/customPage.tsx
 ## 8. Evidence
 
 ```
-① 路径  docs/audit/artifacts/extension-surface-20261118/surface.json
-        → sources.frontend.xiaozhua_packages[].top_level_dts（50 个包的导出面逐字）
-        该文件的 frontend 段与包 d.ts 一一对应，不含工程/环境信息
+① 路径  docs/audit/artifacts/frontend-surface-20261102/surface.json（50 个包导出面）
+        + 同目录 signatures.json（101 组件 props / 291 函数签名）
+        均为前端抽取产物，不含工程/环境信息
 ② 复现  uv run --no-project python tools/core/platform/extract_extension_surface.py \
           --frontend <任一含 @seeyon/* 的工程 pc 目录> --emit <out.json>
 ③ 校验  本格每个导出符号都能在 out.json 的 top_level_dts.reexport_by_module 里逐字命中；
