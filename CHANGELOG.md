@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 0.2.19 — 2026-12-21
+
+真机闭环收尾：真机 VERIFIED 平台工具 29 → 34，回归欠账 5 → 2；补 auth/login 与日志三源能力，写契约调用链文档生成器。
+
+```
+body tools     25/25 全部可发（udc_write 自动包 GraphQL 信封）；enum/option-set/refer-config/entity-rule/
+               excel-template/microflow-create/dependency/filter-plan 全链 test2 真机 VERIFIED（建→回读→删→absent）
+expression     verify_expression 裸形归一化（FORMULA_6003）+ CurlBackend 无 eval 回退；expression_verify/filter 真机 VERIFIED
+readback       content.<字段> 支持；欠账剩 app_dependency_body(params0 数组无法机器匹配)/app_deploy_body(无删面)
+platform       auth_login/auth_session + logs_k8s/logs_server + Loki 统一 env 配置；env 配置驱动 cookie 写回
+docs           WRITE-CALL-CHAINS.md 生成器（71 写契约 operation→请求→构造器→回读→状态）；refer-config-contracts.md
+```
+
 ## 0.2.18 — 2026-12-18
 
 DTO 对齐 + 微流程删除面；回读 39/71、账本欠账 3 条（builder 21/24）。
