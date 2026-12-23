@@ -338,7 +338,7 @@ python tools/build_reference_bundle.py           # 出包
 前面两份是「标品怎么暴露」，这两份才是「我方扩展怎么写」：可调用的服务方法、
 可用的前端组件。
 
-## 一、自定义微流程可调用的服务
+## 一、标准微流程 CALL_APP_SERVICE 可调用的服务
 
 ```text
 docs/audit/reference/svc-app-service.txt.gz   145 KB

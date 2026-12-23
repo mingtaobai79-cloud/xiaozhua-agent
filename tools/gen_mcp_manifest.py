@@ -96,12 +96,12 @@ DOMAIN_OF = {
     "excel_template_body": ("setting", False, "导入导出模板 body"),
     "excel_template_column": ("setting", False, "导入导出模板列"),
     # flow
-    "microflow_create_body": ("flow", False, "微流程 create/checkSchema body"),
+    "microflow_create_body": ("flow", False, "标准微流程 create/checkSchema body（SERVICE；自定义微流程=CUSTOM 写 Java 扩展，不在此）"),
     "microflow_node": ("flow", False, "单节点构造（11 种 action）"),
     "microflow_node_actions": ("microflow", False, "列出 microflow_node 支持的 23 个 action → actionType 映射"),
     # reference（离线索引，不连平台）
     "signature_search": ("reference", False, "查全平台类/方法签名（21389 类）"),
-    "microflow_service_catalog": ("reference", False, "查自定义微流程可调用的服务与方法（带依赖 jar）"),
+    "microflow_service_catalog": ("reference", False, "标准微流程 CALL_APP_SERVICE 节点可调服务与方法（带依赖 jar）"),
     "ui_component_catalog": ("reference", False, "查自定义页面可用前端组件与属性"),
     "microflow_gates": ("flow", False, "G1–G41 静态闸门"),
     "microflow_capability": ("flow", False, "节点能力矩阵"),

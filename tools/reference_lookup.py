@@ -122,7 +122,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="查自定义微流程可用服务 / 自定义页面可用组件")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    s = sub.add_parser("svc", help="自定义微流程可调用的 AppService")
+    s = sub.add_parser("svc", help="标准微流程 CALL_APP_SERVICE 可调 AppService")
     s.add_argument("pattern", nargs="?", default="")
     s.add_argument("--dep", default="", help="按依赖构件过滤，如 app-udc-facade")
     s.add_argument("--limit", type=int, default=8)

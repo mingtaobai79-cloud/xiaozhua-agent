@@ -606,3 +606,11 @@ def test_event_attribute_name_falls_back_to_name_key():
     b2 = f(1, "c", "n", 2, [{"name": "fromName", "description": "d2"}])
     assert b2["eventDataList"][0]["attributes"][0]["name"] == "fromName"
 
+
+
+def test_custom_microflow_is_not_standard_node_toolchain():
+    """自定义微流程=写 Java 扩展（无节点），不能挂标准微流程的 microflow_* 节点工具。"""
+    t = bootstrap()["capability_index"]("custom_microflow")
+    assert t["found"] is True
+    assert not any(x.startswith("xiaozhua_microflow_") for x in t["tools"]), t["tools"]
+    assert "无节点" in t["note"]

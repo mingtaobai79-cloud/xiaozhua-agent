@@ -115,7 +115,7 @@ MCP 工具总数          76
 
 | 工具 | 必填参数 | 可选参数 | 说明 |
 |---|---|---|---|
-| `xiaozhua_microflow_create_body` | `name`, `caption`, `application_id`, `data_schema` | `trigger_type` | 微流程 create/checkSchema body |
+| `xiaozhua_microflow_create_body` | `name`, `caption`, `application_id`, `data_schema` | `trigger_type` | 标准微流程 create/checkSchema body（SERVICE；自定义微流程=CUSTOM 写 Java 扩展，不在此） |
 | `xiaozhua_microflow_node` | `action` | `app`, `structure`, `entity`, `title`, `caption`, `condition_`, `value`, `fetch_type`, `mapping_type`, `mapping`, `delete_type`, `select_param`, `select_method`, `mf_service`, `data_type`, `param_type`, `level`, `for_end`, `nodes`, `output_desc`, `variable_title`, `null_handling` | 单节点构造（11 种 action） |
 | `xiaozhua_microflow_gates` | `schema` | `app_name` | G1–G41 静态闸门 |
 | `xiaozhua_microflow_capability` | — | `action` | 节点能力矩阵 |
@@ -164,7 +164,7 @@ MCP 工具总数          76
 | 工具 | 必填参数 | 可选参数 | 说明 |
 |---|---|---|---|
 | `xiaozhua_signature_search` | — | `query`, `pkg`, `kind`, `limit` | 查全平台类/方法签名（21389 类） |
-| `xiaozhua_microflow_service_catalog` | — | `query`, `dep`, `limit` | 查自定义微流程可调用的服务与方法（带依赖 jar） |
+| `xiaozhua_microflow_service_catalog` | — | `query`, `dep`, `limit` | 标准微流程 CALL_APP_SERVICE 节点可调服务与方法（带依赖 jar） |
 | `xiaozhua_ui_component_catalog` | — | `query`, `pkg`, `limit` | 查自定义页面可用前端组件与属性 |
 
 ## 凭据边界
