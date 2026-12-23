@@ -46,12 +46,12 @@ REPS_ACTION = [
      "- 53 个 AppService 仍未找到实现类 → 流转 UNVERIFIED\n"
      "- 「流转」列只给第一步，完整链路看 flow 文件\n"
      "- 实现是**反编译**不是源码（仓库无 sources jar），注释和局部变量名已丢失"),
-    ("docs/audit/artifacts/extension-surface-20261029/action-index.md   101 KB\n"
+    ("docs/audit/artifacts/extension-surface-20261118/action-index.md   101 KB\n"
      "  覆盖现实 → 动作分布 → 八类动作逐条 → 查询类按接口聚合 → 用法 → 缺口\n\n"
      "生成器 tools/core/platform/emit_action_index.py\n"
      "  数据源 interfaces.json + service-flow-20261103/*.md\n"
      "  闸门：能追流转的方法 < 100 则 WARN（flow 解析可能失效）",
-     "docs/audit/artifacts/extension-surface-20261029/\n"
+     "docs/audit/artifacts/extension-surface-20261118/\n"
      "  action-index.md   124 KB（覆盖现实 → 动作分布 → 八类动作逐条 → 查询类聚合 → 用法 → 缺口）\n"
      "  impl-map.json      51 KB（269 个接口 → 实现类，读字节码 implements 子句）\n\n"
      "实现 jar：<MAVEN_REPO>-extra/（21 个 *-biz / 40 MB / 15869 类）\n"

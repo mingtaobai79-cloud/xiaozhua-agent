@@ -10,8 +10,8 @@ abstract 方法是「要 implements 就必须写」的那批；方法数为 0 �
 
 用法：
   python tools/core/platform/emit_interface_inventory.py \
-      --interfaces docs/audit/artifacts/extension-surface-20261029/interfaces.json \
-      --emit docs/audit/artifacts/extension-surface-20261029/interface-inventory.md
+      --interfaces docs/audit/artifacts/extension-surface-20261118/interfaces.json \
+      --emit docs/audit/artifacts/extension-surface-20261118/interface-inventory.md
 """
 from __future__ import annotations
 

@@ -3,7 +3,7 @@
 > 本格回答**「我要写的类放哪个模块、哪个包」**。
 > 只记录模块划分、包路径形态与职责，不含具体应用名/组织/环境与版本。
 > 扩展点接口本体见 `udc-microflow-extend-interfaces.md`；接口×平台实现见
-> `docs/audit/artifacts/extension-surface-20261029/extension-points.md`。
+> `docs/audit/artifacts/extension-surface-20261118/extension-points.md`。
 
 分级：`VERIFIED_STATIC`（读平台生成的后端工程实际文件树 + 各模块 pom 依赖）。
 

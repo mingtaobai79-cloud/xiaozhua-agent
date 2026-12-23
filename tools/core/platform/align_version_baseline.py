@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 ROOT = Path("<XIAOZHUA_AGENT_ROOT>")
-ART = ROOT / "docs/audit/artifacts/extension-surface-20261029"
+ART = ROOT / "docs/audit/artifacts/extension-surface-20261118"
 
 NUM_MAP = [
     ("9652 类", "10414 类"),

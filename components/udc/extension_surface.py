@@ -19,7 +19,7 @@
         load_surface, assert_backend_jar, assert_frontend_package,
         backend_artifacts, frontend_packages, SurfaceError,
     )
-    s = load_surface("docs/audit/artifacts/extension-surface-20261029/surface.json")
+    s = load_surface("docs/audit/artifacts/extension-surface-20261118/surface.json")
     assert_backend_jar(s, "udc-facade")        # 不在 classpath → 抛错
     assert_frontend_package(s, "@seeyon/ui")   # 不在 dependencies → 抛错
 """

@@ -304,21 +304,21 @@ AppService 层 Service 方法的包装（平台生成的 facade DTO 契约层）
       tools/core/platform/emit_domain_surfaces.py        按标品域导逐字签名表（→ domains/<域>.md）
       tools/core/platform/emit_package_surfaces.py       按构件一包一份（→ packages/<构件>.md）
       tools/core/platform/scan_registration.py           扫 jar 的 META-INF/services + spring.factories（→ registration-scan.json）
-证据  docs/audit/artifacts/extension-surface-20261029/batch2/  清单内 84 包签名件 + _index.json
+证据  docs/audit/artifacts/extension-surface-20261118/batch2/  清单内 84 包签名件 + _index.json
       （**是目标清单不是全量**：还须补 udc-biz / udc-web / udc-cicd；同一目录的 surface.json
         是工程相关采集产物，不作结论引用）
       docs/audit/artifacts/frontend-surface-*/surface.json       前端 50 包递归符号面（xiaozhua_packages[].symbols）
       docs/audit/artifacts/frontend-surface-*/signatures.json    组件 props / 函数签名面（components/props_types）
-      docs/audit/artifacts/extension-surface-20261029/interfaces.json  类 / 方法 / method_index 总量现查，别抄死
+      docs/audit/artifacts/extension-surface-20261118/interfaces.json  类 / 方法 / method_index 总量现查，别抄死
       （清单 84 包 + udc-extend + udc-plugin-api + 补抽的 udc-biz / udc-web / udc-cicd；
         `udc-plugin-api` 是四族接口契约与 TransportData 所在，不在那 84 包里，漏抽会以为它不存在）
-      docs/audit/artifacts/extension-surface-20261029/interface-inventory.md  接口全量人读清单（按顶层包分组）
-      docs/audit/artifacts/extension-surface-20261029/domains/<域>.md   标品域逐字签名表
+      docs/audit/artifacts/extension-surface-20261118/interface-inventory.md  接口全量人读清单（按顶层包分组）
+      docs/audit/artifacts/extension-surface-20261118/domains/<域>.md   标品域逐字签名表
       （dubbo / bpm / organization / mybatis / datasource / connector / affair /
         formconvert / formula / systemvariable / file 共 11 个域；每域「接口全签名 + 关键类全签名」）
-      docs/audit/artifacts/extension-surface-20261029/packages/<构件>.md  按构件逐包签名表
+      docs/audit/artifacts/extension-surface-20261118/packages/<构件>.md  按构件逐包签名表
       （扩展工程 pom 里每个 artifact 一份；含接口全签名 / 关键类 / 注解元素 / 枚举常量）
-      docs/audit/artifacts/extension-surface-20261029/registration-scan.json  91 jar 的注册面
+      docs/audit/artifacts/extension-surface-20261118/registration-scan.json  91 jar 的注册面
       （services / spring_factories / imports 三段 + resolve 字段说明 jar 路径怎么解到的）
 测试  tests/udc/test_extension_usage_assets.py         落位闸门（23 项：前端递归/闸门/产物、后端四族、扩展点、决策表接口真实性、11 个域签名表齐全、截图 86 构件逐包齐全、8 个注册键真实性）
 skill skills/02-udc/xiaozhua-extension-usage/SKILL.md   仓内 skill（Hermes 侧同名 skill 只是入口）

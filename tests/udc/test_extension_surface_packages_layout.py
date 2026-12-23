@@ -15,7 +15,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-D = ROOT / "docs" / "audit" / "artifacts" / "extension-surface-20261029" / "packages"
+D = ROOT / "docs" / "audit" / "artifacts" / "extension-surface-20261118" / "packages"
 
 SCALE = re.compile(r"规模：(\d+) 类 / (\d+) 接口 / (\d+) 注解 / (\d+) 枚举 / (\d+) 个关键类 / (\d+) 方法")
 ROW = re.compile(r"^\|\s*\*{0,2}`([^`]+\.md)`\*{0,2}\s*\|\s*\*{0,2}([\d,]+)\*{0,2}\s*\|\s*\*{0,2}([\d,]+)\*{0,2}", re.M)
@@ -107,6 +107,6 @@ def test_smallest_files_are_named():
 def test_generator_and_source_exist():
     """§四 的重跑命令必须仍然有效。"""
     gen = ROOT / "tools" / "core" / "platform" / "emit_package_surfaces.py"
-    src = ROOT / "docs" / "audit" / "artifacts" / "extension-surface-20261029" / "interfaces.json"
+    src = ROOT / "docs" / "audit" / "artifacts" / "extension-surface-20261118" / "interfaces.json"
     assert gen.is_file(), "生成器不见了，README §四 的命令失效"
     assert src.is_file(), "数据源 interfaces.json 不见了"

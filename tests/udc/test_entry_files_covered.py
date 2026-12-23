@@ -58,10 +58,10 @@ ENTRY_GATES = {
     "docs/operation-contracts/udc/rule/README.md": ["udc/test_publish_resource_rule_layout.py"],
     "docs/audit/artifacts/u5-storage/README.md": ["udc/test_u5_storage_layout.py"],
     "docs/audit/artifacts/README.md": ["udc/test_artifacts_root_layout.py"],
-    "docs/audit/artifacts/extension-surface-20261029/README.md": ["udc/test_extension_usage_assets.py"],
-    "docs/audit/artifacts/extension-surface-20261029/packages/README.md":
+    "docs/audit/artifacts/extension-surface-20261118/README.md": ["udc/test_extension_usage_assets.py"],
+    "docs/audit/artifacts/extension-surface-20261118/packages/README.md":
         ["udc/test_extension_surface_packages_layout.py"],
-    "docs/audit/artifacts/extension-surface-20261029/dto-fields/README.md":
+    "docs/audit/artifacts/extension-surface-20261118/dto-fields/README.md":
         ["udc/test_extension_usage_assets.py"],
     "docs/audit/artifacts/decompiled/env358/README.md": ["udc/test_artifacts_root_layout.py"],
     "docs/audit/artifacts/decompiled/r37_cfr/README.md": ["udc/test_artifacts_root_layout.py"],

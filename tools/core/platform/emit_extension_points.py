@@ -10,8 +10,8 @@
 
 用法：
   python tools/core/platform/emit_extension_points.py \
-      --interfaces docs/audit/artifacts/extension-surface-20261029/interfaces.json \
-      --emit docs/audit/artifacts/extension-surface-20261029/extension-points.md
+      --interfaces docs/audit/artifacts/extension-surface-20261118/interfaces.json \
+      --emit docs/audit/artifacts/extension-surface-20261118/extension-points.md
 """
 from __future__ import annotations
 

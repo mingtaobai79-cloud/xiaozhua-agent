@@ -128,7 +128,7 @@ relationHostAppName / relationAppName / relationDto / subRelation / sort / custo
 ```
 python tools/core/platform/probe_contracts.py \
   --src tools/core/platform/probe_contracts --repo <MAVEN_REPO> \
-  --interfaces docs/audit/artifacts/extension-surface-20261029/interfaces.json
+  --interfaces docs/audit/artifacts/extension-surface-20261118/interfaces.json
 ```
 
 classpath **从 `interfaces.json` 的 `pkg` 字段自动推导**（import 的类 → 哪个构件 → 哪个 jar），
@@ -154,7 +154,7 @@ docs/audit/artifacts/api-usage/          10 个域文件 / 327 接口 / 3.30 MB
   app / boot / cdp / m5 / portal（5 份，其余 335 KB）
   （生成器 DOMAIN_OF 认识 14 个域名、落盘 10 个；ai / file / formula 无接口，org 是 organization 别名）
 
-docs/audit/artifacts/extension-surface-20261029/
+docs/audit/artifacts/extension-surface-20261118/
   dto-meta.json            1331 扫 / 1305 有元信息
   dto-validations.json     1331 扫 / 0 有 javax 校验
   impl-map.json            269 接口 → 实现类

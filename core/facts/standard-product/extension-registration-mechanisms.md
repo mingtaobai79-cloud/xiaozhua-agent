@@ -240,7 +240,7 @@ BeanReflections.getSubTypesOf(T.class)
 ## 8. Evidence
 
 ```
-docs/audit/artifacts/extension-surface-20261029/registration-scan.json
+docs/audit/artifacts/extension-surface-20261118/registration-scan.json
   91 个 jar 的 META-INF/services + spring.factories + spring/*.imports 全量
   summary: jars 91 / with_services 2 / with_spring_factories 48 / service_entries 3
            spring_factories_keys 85 / imports_files 0

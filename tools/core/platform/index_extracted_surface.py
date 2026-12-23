@@ -12,9 +12,9 @@
 
 用法：
   uv run --no-project python tools/core/platform/index_extracted_surface.py \
-      --batch-dir docs/audit/artifacts/extension-surface-20261029/batch2 \
-      --emit-json docs/audit/artifacts/extension-surface-20261029/batch2/_index.json \
-      --emit-md docs/audit/artifacts/extension-surface-20261029/batch2/_INDEX.md
+      --batch-dir docs/audit/artifacts/extension-surface-20261118/batch2 \
+      --emit-json docs/audit/artifacts/extension-surface-20261118/batch2/_index.json \
+      --emit-md docs/audit/artifacts/extension-surface-20261118/batch2/_INDEX.md
 """
 from __future__ import annotations
 

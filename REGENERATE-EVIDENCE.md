@@ -38,7 +38,7 @@ Python            .venv/Scripts/python.exe
 ```bash
 python tools/core/platform/extract_surface_batch_par.py \
   --targets  targets.json \
-  --emit-dir docs/audit/artifacts/extension-surface-20261029/batch2 \
+  --emit-dir docs/audit/artifacts/extension-surface-20261118/batch2 \
   --progress progress.jsonl \
   --javap    D:/software/java/bin/javap.exe \
   --limit    100000 \
@@ -65,9 +65,9 @@ python tools/core/platform/extract_surface_batch_par.py \
 
 ```bash
 python tools/core/platform/rebuild_surfaces.py \
-  --interfaces docs/audit/artifacts/extension-surface-20261029/interfaces.json \
+  --interfaces docs/audit/artifacts/extension-surface-20261118/interfaces.json \
   --repo D:/repo/CHIT/com/seeyon \
-  --out-dir docs/audit/artifacts/extension-surface-20261029/batch2 \
+  --out-dir docs/audit/artifacts/extension-surface-20261118/batch2 \
   --only-changed --jobs 6
 ```
 
@@ -116,7 +116,7 @@ udc-web-5.3.517-contracts  2 文件
 
 ## 已知不可重建的一项
 
-`extension-surface-20261029/batch2-old-v517/`（49 MB）是**修复前**的旧版本快照，
+`extension-surface-20261118/batch2-old-v517/`（49 MB）是**修复前**的旧版本快照，
 用来对照「首轮抽取取错版本」这个结论。重跑只会生成 `batch2/`，不会复活它。
 测试不读这个目录，重建后它可以不存在。
 
@@ -126,7 +126,7 @@ udc-web-5.3.517-contracts  2 文件
 
 ```bash
 # 1) 证据目录回来了
-ls docs/audit/artifacts/extension-surface-20261029/interfaces.json
+ls docs/audit/artifacts/extension-surface-20261118/interfaces.json
 
 # 2) 依赖测试不再 skip
 pytest tests -q            # skipped 会明显下降（967 → 只剩其他原因跳过的）
@@ -425,14 +425,14 @@ docs/audit/reference/surface-index.tar.gz   0.85 MB / 128 文件 / 解压 7.6 MB
 解压后与工具路径一致：
 
 ```bash
-tar -xzf docs/audit/reference/surface-index.tar.gz -C docs/audit/artifacts/extension-surface-20261029
+tar -xzf docs/audit/reference/surface-index.tar.gz -C docs/audit/artifacts/extension-surface-20261118
 ```
 
 例：查某个 DTO 有哪些字段
 
 ```bash
 python -c "
-import json;d=json.load(open('docs/audit/artifacts/extension-surface-20261029/dto-meta.json'))
+import json;d=json.load(open('docs/audit/artifacts/extension-surface-20261118/dto-meta.json'))
 m=d['map']; k=[x for x in m if 'Attribute' in x][0]
 print(k); print(json.dumps(m[k], ensure_ascii=False)[:600])"
 ```

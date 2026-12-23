@@ -1,7 +1,7 @@
 # 扩展点注册机制：平台怎么发现你写的类
 
 配套事实格 `core/facts/standard-product/extension-registration-mechanisms.md`、
-证据 `docs/audit/artifacts/extension-surface-20261029/registration-scan.json`。
+证据 `docs/audit/artifacts/extension-surface-20261118/registration-scan.json`。
 
 本文件是深度参照：SKILL.md 里只留「三条铁律」，键名全表与三件套写法在这里。
 
@@ -120,8 +120,8 @@ com.seeyon.udc.expression.codegen.interpreter.function.ExtensionFunctionInterpre
 
 ```
 python tools/core/platform/scan_registration.py \
-    --interfaces docs/audit/artifacts/extension-surface-20261029/interfaces.json \
-    --emit docs/audit/artifacts/extension-surface-20261029/registration-scan.json
+    --interfaces docs/audit/artifacts/extension-surface-20261118/interfaces.json \
+    --emit docs/audit/artifacts/extension-surface-20261118/registration-scan.json
 ```
 
 产出：每个 jar 的 `services` / `spring_factories` / `imports` 三段 + `resolve` 字段说明

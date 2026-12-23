@@ -163,9 +163,9 @@ public class AppServiceContext extends BaseContext {
 ## 8. Evidence
 
 ```
-① 路径  docs/audit/artifacts/extension-surface-20261029/batch2/boot-starter-appservice.json
+① 路径  docs/audit/artifacts/extension-surface-20261118/batch2/boot-starter-appservice.json
         （框架侧 30 类 / 136 方法）
-        docs/audit/artifacts/extension-surface-20261029/batch2/udc-facade.json
+        docs/audit/artifacts/extension-surface-20261118/batch2/udc-facade.json
         （接口面示例 10 接口 / 132 方法）
         两文件内只有 artifact 名与版本，无工程/环境信息
 ② 复现  uv run --no-project python tools/core/platform/extract_jar_symbols.py \

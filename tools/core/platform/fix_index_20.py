@@ -23,8 +23,8 @@ def main() -> int:
     if i == -1:
         print("ERR: 找不到 ⑳")
         return 5
-    # ⑳ 段结束于后面的「证据 `docs/audit/artifacts/extension-surface-20261029」
-    j = t.find("证据 `docs/audit/artifacts/extension-surface-20261029", i)
+    # ⑳ 段结束于后面的「证据 `docs/audit/artifacts/extension-surface-20261118」
+    j = t.find("证据 `docs/audit/artifacts/extension-surface-20261118", i)
     if j == -1:
         print("ERR: 找不到段尾")
         return 5

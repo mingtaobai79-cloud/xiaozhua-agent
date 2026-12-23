@@ -5,7 +5,7 @@
 > 本格回答**「我要继承谁、覆写哪个方法、参数是什么类型」**。
 > 数据来自 **91 个构件**的 javap 全量签名（84 个原始标品构件 + udc-biz / udc-web / udc-cicd /
 > app-approval-facade / m5-facade + udc-extend + udc-plugin-api），
-> 逐字结构化：**10457 类 / 106335 方法 / 41152 个方法名可反查**。只含类名与方法签名，不含应用/工程/环境与版本。
+> 逐字结构化：**10453 类 / 106451 方法 / 41339 个方法名可反查**。只含类名与方法签名，不含应用/工程/环境与版本。
 
 分级：`VERIFIED_STATIC_BYTECODE`（javap 逐字，见 §8）。
 
@@ -33,9 +33,9 @@
 
 ```bash
 python tools/core/platform/index_backend_interfaces.py \
-    --artifacts docs/audit/artifacts/extension-surface-20261029 \
+    --artifacts docs/audit/artifacts/extension-surface-20261118 \
     --packages udc-extend udc-facade udc-starter-runtime udc-starter-lowcode udc-common udc-starter-dataflow \
-    --emit docs/audit/artifacts/extension-surface-20261029/interfaces.json
+    --emit docs/audit/artifacts/extension-surface-20261118/interfaces.json
 ```
 
 ## 6. Side Effects
@@ -340,26 +340,26 @@ JSON         UdcJsonUtils (8)
 平台已有实现；自己重写一份最容易在租户上下文、脱敏、日志格式上出问题。
 注意 `getFiledList` 的拼写是原文，按 `getFieldList` 写会编译不过。
 
-### 7.9 UDC 扩展点总账：151 个可 implements 接口
+### 7.9 UDC 扩展点总账：127 个可 implements 接口
 
-数据源 `interfaces.json`（91 个构件）：**1145 个接口** = **1036 个真接口** + **109 个注解**
-（`@interface` 不能 implements）。真接口里 **755 个带 abstract** = 真正可 implements 的。
+数据源 `interfaces.json`（91 个构件）：**1144 个接口** = **1035 个真接口** + **109 个注解**
+（`@interface` 不能 implements）。真接口里 **754 个带 abstract** = 真正可 implements 的。
 人读全量清单 `interface-inventory.md`；扩展点 × 平台实现落地表 `extension-points.md`。
 
 **UDC 侧口径链（四个数别混）**：
 
 ```
-274 个 UDC 接口 = 250 个真接口 + 24 个注解
-250 个真接口   = 55 个 *AppService（调用面，你调它，不实现它）
+273 个 UDC 接口 = 249 个真接口 + 24 个注解
+249 个真接口   = 55 个 *AppService（调用面，你调它，不实现它）
                + 195 个其他
-195 个其他     = 128 个带 abstract（= 扩展点，可实现）+ 67 个无 abstract（标记 / 纯 default）
+194 个其他     = 127 个带 abstract（= 扩展点，可实现）+ 67 个无 abstract（标记 / 纯 default）
 
-⇒ 128 扩展点 + 23 注解 = 151 个带 abstract 的接口
+⇒ 127 扩展点 + 23 注解 = 150 个带 abstract 的接口
    （55 个 AppService 也全带 abstract，但它们是调用面，不计入扩展点）
 ```
 
-**151 个带 abstract 的接口**分两种性质：
-**128 个是真接口**（101 个平台已有实现、27 个纯扩展位）+ **23 个是注解**（`@interface`，
+**150 个带 abstract 的接口**分两种性质：
+**127 个是真接口**（100 个平台已有实现、27 个纯扩展位）+ **23 个是注解**（`@interface`，
 如 `Importer` / `UpgradeMethod` / `OperationLog` / `LogDefault` / `DelDetection` / `UpdateDetection` /
 `TypeMapping` / `AppOpsAuth` / `AuthModel` / `AuthOperation`——贴在代码上由平台读，**不 implements**）。
 
@@ -388,12 +388,12 @@ JSON         UdcJsonUtils (8)
 | `AppFeatureHandler` | 14 | 3 | 应用特性（hostAppName / AppUrl / DB 信息） |
 | `Template` | 29 | 2 | 代码模板 |
 
-完整 151 个（含 50 个纯扩展位与接口所在包）：`extension-points.md`。
+完整 150 个（含 27 个纯扩展位与接口所在包）：`extension-points.md`。
 
 ⇒ 四条铁律：
 - **AppService 是调用面**（26 个，入参恒 `SingleRequest`），不要 implements。
 - 判断能否当扩展点：**是接口（不是注解）+ 有 abstract 方法 + 说得出平台在哪一步调它**。
-  128 个真接口里有 101 个平台自己就实现了，那 101 个最安全——照着它的实现类写。
+  127 个真接口里有 100 个平台自己就实现了，那 100 个最安全——照着它的实现类写。
 - 27 个纯扩展位零实现，写之前必须先确认注册方式（`META-INF/services` / `spring.factories` /
   Spring 包扫描）；**平台不带自动装配**，`udc-extend` 那套示例类跨 65 个 jar 零引用就是证明。
 - 同名接口在不同包（`BaseNode` / `BaseTrigger` / `Functor` / `ApplicationInnerReference`），
@@ -402,11 +402,11 @@ JSON         UdcJsonUtils (8)
 ## 8. Evidence
 
 ```
-① 路径  docs/audit/artifacts/extension-surface-20261029/interfaces.json（55 MB）
+① 路径  docs/audit/artifacts/extension-surface-20261118/interfaces.json（60 MB）
         sources{包:{jar,classes,total_methods}} · classes{fqcn:{kind,decl,extends,implements,methods[],fields[]}}
-        • method_index{方法名:["类#方法"]}（41152 个方法名可反查）
-        • 覆盖 91 个构件 → 10457 类 / 106335 方法
-        配套件 interface-inventory.md（1145 个接口全量）· extension-points.md（151 扩展点 × 平台实现）
+        • method_index{方法名:["类#方法"]}（41339 个方法名可反查）
+        • 覆盖 91 个构件 → 10453 类 / 106451 方法
+        配套件 interface-inventory.md（1144 个接口全量）· extension-points.md（150 扩展点 × 平台实现）
 ② 复现  python tools/core/platform/extract_jar_symbols.py --jar <udc-plugin-api jar> \
             --include com/seeyon/udc/ --javap <javap> --limit 2000 --emit symbols-udc-plugin-api.json
         # ↑ --limit 默认 60，不加会按字母序静默截断

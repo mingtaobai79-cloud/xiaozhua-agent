@@ -180,7 +180,7 @@
 # 找「哪个类有这个方法名」
 uv run --no-project python -c "
 import json
-d=json.load(open('docs/audit/artifacts/extension-surface-20261029/batch2/_index.json',encoding='utf-8'))
+d=json.load(open('docs/audit/artifacts/extension-surface-20261118/batch2/_index.json',encoding='utf-8'))
 for k,v in d['method_index'].items():
     if 'selectMemberByOrgId' in k: print(k, v)
 "
@@ -189,7 +189,7 @@ for k,v in d['method_index'].items():
 ## 8. Evidence
 
 ```
-① 路径  docs/audit/artifacts/extension-surface-20261029/batch2/
+① 路径  docs/audit/artifacts/extension-surface-20261118/batch2/
         84 个 <artifact>.json（每包签名面）+ _progress.jsonl（84 条记录，成功 84）
         + _index.json（包级索引 + 69369 条方法索引）+ _INDEX.md（人读版）
 ② 复现  uv run --no-project python tools/core/platform/extract_surface_batch_par.py \

@@ -13,9 +13,9 @@
 
 用法：
   python tools/core/platform/scan_extension_consumers.py \
-      --interfaces docs/audit/artifacts/extension-surface-20261029/interfaces.json \
+      --interfaces docs/audit/artifacts/extension-surface-20261118/interfaces.json \
       --repo <MAVEN_REPO>/com/seeyon \
-      --emit docs/audit/artifacts/extension-surface-20261029/consumers.json
+      --emit docs/audit/artifacts/extension-surface-20261118/consumers.json
 """
 from __future__ import annotations
 

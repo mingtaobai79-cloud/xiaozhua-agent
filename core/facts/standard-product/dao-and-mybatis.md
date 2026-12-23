@@ -173,7 +173,7 @@ XML 放资源目录下的 mybatis 路径（工程约定，见 skill）。平台�
 ## 8. Evidence
 
 ```
-① 路径  docs/audit/artifacts/extension-surface-20261029/batch2/boot-starter-mybatis.json
+① 路径  docs/audit/artifacts/extension-surface-20261118/batch2/boot-starter-mybatis.json
         （138 类 / 44 接口 / 872 方法；含全部 22 个 Mapper 接口）
 ② 复现  uv run --no-project python tools/core/platform/extract_jar_symbols.py \
           --jar "<按 Maven 坐标 com.seeyon:<artifact>:<ver> 解析出的 jar>" \

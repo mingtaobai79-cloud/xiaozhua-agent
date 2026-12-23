@@ -17,7 +17,7 @@ SingleResponse<BpmSendResultDto> send(SingleRequest<BpmSendDto> request);
 
 ## 2. Version
 
-基线见 `docs/audit/artifacts/extension-surface-20261029/BASELINE.md`。
+基线见 `docs/audit/artifacts/extension-surface-20261118/BASELINE.md`。
 
 ## 3. Input
 
@@ -55,7 +55,7 @@ interfaces.json  →  *.AppService 接口的每个方法
 
 ### 7.1 全量在哪
 
-`docs/audit/artifacts/extension-surface-20261029/dto-fields/`
+`docs/audit/artifacts/extension-surface-20261118/dto-fields/`
 
 | 域 | 文件 | DTO 数 | 被引用处数 |
 |---|---|---|---|
@@ -121,7 +121,7 @@ interfaces.json  →  *.AppService 接口的每个方法
 ## 8. Evidence
 
 ```
-docs/audit/artifacts/extension-surface-20261029/dto-fields/
+docs/audit/artifacts/extension-surface-20261118/dto-fields/
   README.md（索引：域 → 文件 → DTO 数）
   cip.md / bpm.md / ctp.md / udc.md / organization.md / boot.md / app.md / cdp.md / m5.md / portal.md
   每个 DTO：全名 + 被哪些方法当入参 + 字段表（name / type / static 标记）

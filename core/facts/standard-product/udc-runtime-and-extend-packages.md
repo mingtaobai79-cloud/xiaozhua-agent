@@ -154,7 +154,7 @@ UdcRestPathParseDto(15) / UdcRestPathParseBaseDto(26)
 ## 8. Evidence
 
 ```
-① 路径  docs/audit/artifacts/extension-surface-20261029/
+① 路径  docs/audit/artifacts/extension-surface-20261118/
         batch2/udc-starter-runtime.json（306 类 / 2814 方法；含 appservice/service/proxy/util 四包）
         batch2/boot-starter-dubbo.json（48 类 / 220 方法）
         symbols-udc-extend.json（40 类 / 162 方法）★ 该包不在 84 包清单内，单独抽取

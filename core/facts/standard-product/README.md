@@ -141,7 +141,7 @@ INDEX L118 那一行是前 25 份的**逐格摘要**（7886 字符的单行）�
 
 ### 一点六、索引已重建（2026-11-18，`extension-surface-20261118`）
 
-**旧 `interfaces.json` 已丢失**（原 `extension-surface-20261029/` 目录不存在），本次从 91 个 jar 全量重建：
+**旧 `interfaces.json` 已丢失**（原 `extension-surface-20261118/` 目录不存在），本次从 91 个 jar 全量重建：
 
 | 项 | 值 |
 |---|---|
@@ -213,7 +213,7 @@ cplib/*.jar (221 个)
 | `standard-product-contracts.md` | 34,217 | `9b89172f…16ef8` | **P1 字节码核验契约格 A–E**（cip-connector-api 5.3.286 / bpm-facade 3.12.101 / ctp-user-api 3.8.215），P1/P2/P5 均 auditor PASS |
 | `reconciliation.md` | 17,172 | `c29962df…146eb` | **P2 对账**：module_catalog 层级对齐、`UdcOperationRegistry` 64−3别名−2=59 实测复现、标品域↔客开域边界 |
 
-⚠️ `interface-inventory.md` 在 `docs/audit/artifacts/extension-surface-20261029/interface-inventory.md`
+⚠️ `interface-inventory.md` 在 `docs/audit/artifacts/extension-surface-20261118/interface-inventory.md`
 有一份**逐字节相同**的副本（均 149,393 B，实测 `cmp` 无差异）。
 **不是重复劳动**：生成器写在 artifacts 侧（证据产物），facts 侧是消费入口。
 改前先看 `tools/core/platform/emit_interface_inventory.py` 的 `--emit` 默认路径；
@@ -239,8 +239,8 @@ cplib/*.jar (221 个)
 | 12 份核心格（见测试 `FACTS` 列表） | `tests/udc/test_extension_usage_assets.py`（**逐份断言章节标题**，缺段落即红） |
 | `api-usage-cards.md` / `appservice-invocation.md` / `extension-point-decision-table.md` / `extension-point-consumers.md` / `platform-annotations.md` / `udc-microflow-extend-interfaces.md` | `skills/02-udc/xiaozhua-extension-usage/SKILL.md` 与 `references/extension-points.md` |
 | `standard-product-contracts.md` / `reconciliation.md` | `docs/ledger/STATUS-2026H2.md` |
-| 8 份（`appservice-usage` / `boot-core-*` / `dao-and-mybatis` / `dubbo-cross-service` / `frontend-platform-packages` / `platform-package-capability-index` / `standard-product-appservice-surfaces` / `transport-usage` / `udc-runtime-and-extend-packages`） | `docs/audit/artifacts/extension-surface-20261029/README.md` |
-| `interface-inventory.md` | `docs/audit/artifacts/extension-surface-20261029/BASELINE.md`、`tools/core/platform/align_version_baseline.py` |
+| 8 份（`appservice-usage` / `boot-core-*` / `dao-and-mybatis` / `dubbo-cross-service` / `frontend-platform-packages` / `platform-package-capability-index` / `standard-product-appservice-surfaces` / `transport-usage` / `udc-runtime-and-extend-packages`） | `docs/audit/artifacts/extension-surface-20261118/README.md` |
+| `interface-inventory.md` | `docs/audit/artifacts/extension-surface-20261118/BASELINE.md`、`tools/core/platform/align_version_baseline.py` |
 
 ## 五、锚点现值（2026-11-07 实测，改件后须重算）
 

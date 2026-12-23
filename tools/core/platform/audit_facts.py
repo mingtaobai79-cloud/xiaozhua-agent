@@ -50,7 +50,7 @@ def main() -> int:
                     problems.append((f.name, f"引用不存在的文件 {ref}"))
 
     # 4. 数字一致性：产物实测 vs 格子声明
-    ip = ART / "extension-surface-20261029/interfaces.json"
+    ip = ART / "extension-surface-20261118/interfaces.json"
     if ip.exists():
         d = json.loads(ip.read_text(encoding="utf-8"))
         cs = d["classes"]

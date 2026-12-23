@@ -1,7 +1,7 @@
 {
  "_note": "反编译证据的构件清单（91 项）。tools/regen_evidence.py 按此在本地 maven 仓库定位 jar 并重抽。",
- "_generated_from": "docs/audit/artifacts/extension-surface-20261029/interfaces.json 的 sources 段",
- "evidence_root": "docs/audit/artifacts/extension-surface-20261029",
+ "_generated_from": "docs/audit/artifacts/extension-surface-20261118/interfaces.json 的 sources 段",
+ "evidence_root": "docs/audit/artifacts/extension-surface-20261118",
  "artifacts": [
   {
    "name": "app-approval-facade",

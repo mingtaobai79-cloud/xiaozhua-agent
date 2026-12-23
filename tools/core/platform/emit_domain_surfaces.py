@@ -10,8 +10,8 @@
 
 用法：
   python tools/core/platform/emit_domain_surfaces.py \
-      --interfaces docs/audit/artifacts/extension-surface-20261029/interfaces.json \
-      --emit-dir docs/audit/artifacts/extension-surface-20261029/domains
+      --interfaces docs/audit/artifacts/extension-surface-20261118/interfaces.json \
+      --emit-dir docs/audit/artifacts/extension-surface-20261118/domains
 """
 from __future__ import annotations
 

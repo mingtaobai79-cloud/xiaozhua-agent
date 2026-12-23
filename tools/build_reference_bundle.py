@@ -62,7 +62,7 @@ FILES = [
 # ---------------------------------------------------------------- 第二份：查具体东西
 # 「这个 DTO 有哪些字段」「这个接口的实现类是哪个」「UDC 能扩展哪些点」
 # —— 这些是 agent 干活时真正要落地的东西，体积小（7.6MB），必须随仓库走。
-SURFACE_ROOT = "extension-surface-20261029"
+SURFACE_ROOT = "extension-surface-20261118"
 SURFACE_DIRS = ["domains", "dto-fields", "packages"]
 SURFACE_FILES = [
     "action-index.md",          # 接口 → 实现类 + 入参 DTO

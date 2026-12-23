@@ -8,9 +8,9 @@
 
 用法：
     python tools/core/platform/index_backend_interfaces.py \
-        --artifacts docs/audit/artifacts/extension-surface-20261029 \
+        --artifacts docs/audit/artifacts/extension-surface-20261118 \
         --packages udc-extend udc-facade udc-starter-runtime udc-starter-lowcode udc-common \
-        --emit docs/audit/artifacts/extension-surface-20261029/interfaces.json
+        --emit docs/audit/artifacts/extension-surface-20261118/interfaces.json
 """
 from __future__ import annotations
 

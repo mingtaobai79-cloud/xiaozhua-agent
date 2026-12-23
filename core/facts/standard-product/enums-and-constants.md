@@ -9,7 +9,7 @@
 | 你要找 | 数量 | 在哪 |
 |---|---|---|
 | 枚举及其值名 | **758 个枚举 / 5632 个值** | `packages/<构件>.md` 的「四、枚举」节 |
-| 常量类的字面值 | **157 个类 / 5965 个常量** | `docs/audit/artifacts/extension-surface-20261029/constants.md` |
+| 常量类的字面值 | **157 个类 / 5965 个常量** | `docs/audit/artifacts/extension-surface-20261118/constants.md` |
 | 全部带值字段 | 10257 个（散在小类里） | `interfaces.json` 的 `classes[x].fields[].value` |
 
 ## 2. Version
@@ -112,7 +112,7 @@ d = json.load(open("interfaces.json"))
 ## 8. Evidence
 
 ```
-docs/audit/artifacts/extension-surface-20261029/
+docs/audit/artifacts/extension-surface-20261118/
   constants.md          157 类 / 5965 常量（带值），369 KB
   packages/*.md         「四、枚举」节：758 个枚举的 5632 个值名
   interfaces.json       classes[].constants（枚举值名数组）

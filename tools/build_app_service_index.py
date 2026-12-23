@@ -6,7 +6,7 @@
 摊平成可检索索引，并给每个方法标上**来自哪个构件（jar + 版本）** —— 这就是依赖坐标。
 
 用法：
-    python tools/build_app_service_index.py --evidence docs/audit/artifacts/extension-surface-20261029
+    python tools/build_app_service_index.py --evidence docs/audit/artifacts/extension-surface-20261118
     python tools/build_app_service_index.py --check
 
 输出 TSV（第二列是构件 jar，可据此推 groupId:artifactId:version）：
@@ -74,7 +74,7 @@ def build(evidence: Path) -> tuple[list[str], int, int]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="建自定义微流程可用服务索引")
-    ap.add_argument("--evidence", default=str(ROOT / "docs/audit/artifacts/extension-surface-20261029"))
+    ap.add_argument("--evidence", default=str(ROOT / "docs/audit/artifacts/extension-surface-20261118"))
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args(argv)

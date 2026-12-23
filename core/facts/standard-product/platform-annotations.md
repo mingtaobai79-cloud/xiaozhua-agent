@@ -113,7 +113,7 @@ javap -v 每个注解类的输出
 ## 8. Evidence
 
 ```
-docs/audit/artifacts/extension-surface-20261029/annotations.md   26 KB / 109 个
+docs/audit/artifacts/extension-surface-20261118/annotations.md   26 KB / 109 个
   按 @Retention 分组 → 元素最多的 15 个 → 全部逐个（全名 + Target + 构件 + jar）
 
 生成器 tools/core/platform/scan_annotation_meta.py

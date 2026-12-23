@@ -84,7 +84,7 @@ def test_code_reading_dirs_are_declared_as_such():
 def test_dangerous_dirs_are_explicitly_flagged():
     """B 类（代码在读、无测试守）风险最高，README 必须点出 scratch-migrated 这类反直觉的。"""
     text = _readme()
-    for name in ("scratch-migrated", "extension-surface-20261029"):
+    for name in ("scratch-migrated", "extension-surface-20261118"):
         assert name in text, "README 没提到 %s（代码在读的关键证据根）" % name
 
 

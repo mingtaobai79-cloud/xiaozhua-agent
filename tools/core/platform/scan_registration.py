@@ -11,8 +11,8 @@
 
 用法：
   python tools/core/platform/scan_registration.py \
-      --interfaces docs/audit/artifacts/extension-surface-20261029/interfaces.json \
-      --emit docs/audit/artifacts/extension-surface-20261029/registration-scan.json
+      --interfaces docs/audit/artifacts/extension-surface-20261118/interfaces.json \
+      --emit docs/audit/artifacts/extension-surface-20261118/registration-scan.json
 """
 from __future__ import annotations
 

@@ -29,7 +29,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 MANIFEST = ROOT / "config" / "evidence-manifest.json"
-EVIDENCE = ROOT / "docs" / "audit" / "artifacts" / "extension-surface-20261029"
+EVIDENCE = ROOT / "docs" / "audit" / "artifacts" / "extension-surface-20261118"
 
 MODS = {
     "public", "protected", "private", "static", "final", "abstract", "default",

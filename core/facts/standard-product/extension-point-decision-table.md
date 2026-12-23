@@ -2,7 +2,7 @@
 
 > 本格回答**「我这个需求该挂哪个钩子」**。151 个带 abstract 的 UDC 接口里，
 > **128 个是真接口**（101 有平台实现 / 27 纯扩展位）、**23 个是注解**。
-> 接口全量签名见 `docs/audit/artifacts/extension-surface-20261029/extension-points.md`；
+> 接口全量签名见 `docs/audit/artifacts/extension-surface-20261118/extension-points.md`；
 > 落位规则见 `extension-project-skeleton.md`（只有 ext 能写）；
 > 入参对象见 `udc-microflow-extend-interfaces.md` §7.7。
 
@@ -160,8 +160,8 @@
 ## 8. Evidence
 
 ```
-① 接口与实现关系  docs/audit/artifacts/extension-surface-20261029/interfaces.json（91 构件 / 10414 类）
-② 落地表          docs/audit/artifacts/extension-surface-20261029/extension-points.md
+① 接口与实现关系  docs/audit/artifacts/extension-surface-20261118/interfaces.json（91 构件 / 10414 类）
+② 落地表          docs/audit/artifacts/extension-surface-20261118/extension-points.md
                   （128 真接口：101 有实现 + 27 纯扩展位；23 注解）
 ③ 注解判定        extends 含 java.lang.annotation.Annotation → @interface
 ④ 落位规则        extension-project-skeleton.md（只有 -ext/extend/ 可写）

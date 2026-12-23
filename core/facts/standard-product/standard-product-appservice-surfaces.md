@@ -249,7 +249,7 @@ ApplicationPluginStatusAppService(2)
 §7.1~7.7 给的是「有哪些接口、各有多少方法、关键方法名」，够判断走哪条路。
 真要照抄签名（参数类型、返回泛型、是不是 default）看逐字表：
 
-`docs/audit/artifacts/extension-surface-20261029/domains/<域>.md`
+`docs/audit/artifacts/extension-surface-20261118/domains/<域>.md`
 
 | 域 | 文件 | 接口 | 关键类 | 方法 |
 |---|---|---|---|---|
@@ -275,7 +275,7 @@ BPM 例：`BpmAppService`（26 方法）全部入参 `SingleRequest<XxxDto>`、�
 
 `domains/` 是按业务场景合并的视角；要确认**某个 pom 依赖里到底有什么**，看按构件的：
 
-`docs/audit/artifacts/extension-surface-20261029/packages/<构件名>.md`
+`docs/audit/artifacts/extension-surface-20261118/packages/<构件名>.md`
 
 共 **91 份**（扩展工程 pom 里的 86 个标品构件 + 后补的 udc-biz / udc-web / udc-cicd /
 udc-extend / udc-plugin-api），合计 3.1 MB。每份含：接口全签名 / 关键类全签名 / 注解元素 / 枚举常量。
@@ -303,7 +303,7 @@ udc-extend / udc-plugin-api），合计 3.1 MB。每份含：接口全签名 / �
 ## 8. Evidence
 
 ```
-① 路径  docs/audit/artifacts/extension-surface-20261029/
+① 路径  docs/audit/artifacts/extension-surface-20261118/
         batch2/organization-facade.json / bpm-facade.json / ctp-affair-facade.json
         batch2/ctp-user-facade.json / cip-connector-api.json / cip-connector-facade.json
         batch2/boot-starter-file.json / boot-starter-enums.json / boot-starter-systemvariable.json

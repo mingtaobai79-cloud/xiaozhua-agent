@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 ROOT = Path("<XIAOZHUA_AGENT_ROOT>")
-D = ROOT / "docs/audit/artifacts/extension-surface-20261029"
+D = ROOT / "docs/audit/artifacts/extension-surface-20261118"
 OUT = ROOT / "skills/02-udc/xiaozhua-extension-usage/references/evidence-index.md"
 
 

@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FACT_DIR = ROOT / "core" / "facts" / "standard-product"
-EVID = ROOT / "docs" / "audit" / "artifacts" / "extension-surface-20261029"
+EVID = ROOT / "docs" / "audit" / "artifacts" / "extension-surface-20261118"
 SKILL = ROOT / "skills" / "02-udc" / "xiaozhua-extension-usage" / "SKILL.md"
 
 FACTS = [
@@ -354,7 +354,7 @@ def test_frontend_component_props_coverage():
 def test_backend_interfaces_artifact_complete():
     """自定义微流程接口面：四族扩展点必须齐，否则写扩展会挂错钩子。"""
     import json
-    p = ROOT / "docs" / "audit" / "artifacts" / "extension-surface-20261029" / "interfaces.json"
+    p = ROOT / "docs" / "audit" / "artifacts" / "extension-surface-20261118" / "interfaces.json"
     assert p.exists(), "缺 interfaces.json（后端接口面未归纳）"
     d = json.loads(p.read_text(encoding="utf-8"))
     cs = d["classes"]
@@ -374,7 +374,7 @@ def test_backend_interfaces_artifact_complete():
     assert bt, "缺 BaseTransportData"
     assert any(m["name"] == "getIdMap" for m in cs[bt[0]]["methods"]), "BaseTransportData 缺 getIdMap"
     # 接口全量清单必须与 interfaces.json 对齐（成文覆盖率不能再只有 4 个）
-    inv = ROOT / "docs/audit/artifacts/extension-surface-20261029/interface-inventory.md"
+    inv = ROOT / "docs/audit/artifacts/extension-surface-20261118/interface-inventory.md"
     assert inv.exists(), "缺 interface-inventory.md（841 个接口没有成文清单）"
     ifs = [fq for fq, c in cs.items() if c.get("kind") == "interface"]
     txt = inv.read_text(encoding="utf-8")
@@ -391,7 +391,7 @@ def test_backend_interfaces_artifact_complete():
                  "Interpreter", "CopyHandler", "TypeChangeSqlResolver", "Template"):
         assert any(fq.endswith(must) for fq in udc_abs), f"UDC 扩展点缺 {must}"
     # 落地表（接口 × 平台实现）必须存在且条数对齐
-    extp = ROOT / "docs/audit/artifacts/extension-surface-20261029/extension-points.md"
+    extp = ROOT / "docs/audit/artifacts/extension-surface-20261118/extension-points.md"
     assert extp.exists(), "缺 extension-points.md（扩展点 × 平台实现落地表）"
     etxt = extp.read_text(encoding="utf-8")
     assert f"共 {len(udc_abs)} 个带 abstract" in etxt, \
@@ -425,7 +425,7 @@ def test_all_udc_artifacts_are_indexed():
     want = {p.name for p in repo.glob("udc-*") if list(p.glob("*/*.jar"))}
     if not want:
         pytest.skip("jar 仓库里没有 udc-* 构件")
-    src = ROOT / "docs/audit/artifacts/extension-surface-20261029/interfaces.json"
+    src = ROOT / "docs/audit/artifacts/extension-surface-20261118/interfaces.json"
     got = set(json.loads(src.read_text(encoding="utf-8"))["sources"])
     missing = sorted(want - got)
     assert not missing, f"这些 udc 构件在盘上但没进索引：{missing}"
@@ -489,7 +489,7 @@ def test_decision_table_interfaces_are_real():
     for sec in ("## 1. Capability", "### 7.2 场景 → 钩子（部署与发布）",
                 "### 7.10 选钩子的三条判断顺序", "## 8. Evidence"):
         assert sec in t, f"决策表缺段落 {sec}"
-    src = ROOT / "docs/audit/artifacts/extension-surface-20261029/interfaces.json"
+    src = ROOT / "docs/audit/artifacts/extension-surface-20261118/interfaces.json"
     cs = json.loads(src.read_text(encoding="utf-8"))["classes"]
     by_simple: dict[str, list] = {}
     for fq, c in cs.items():
@@ -514,7 +514,7 @@ def test_decision_table_interfaces_are_real():
 
 def test_domain_surfaces_cover_nine_domains():
     """9 个标品域的逐字签名表必须齐（dubbo/bpm/组织/mybatis/datasource/连接器/事项/单据转文档/表达式/变量）。"""
-    d = ROOT / "docs/audit/artifacts/extension-surface-20261029/domains"
+    d = ROOT / "docs/audit/artifacts/extension-surface-20261118/domains"
     assert d.is_dir(), "缺 domains/ 逐字签名表"
     must = {
         "dubbo": "DubboFactory", "bpm": "BpmAppService", "organization": "OrgCommonAppService",
@@ -570,14 +570,14 @@ def test_every_screenshot_package_has_surface():
     """
     import json
 
-    d = ROOT / "docs/audit/artifacts/extension-surface-20261029/packages"
+    d = ROOT / "docs/audit/artifacts/extension-surface-20261118/packages"
     assert d.is_dir(), "缺 packages/ 逐构件签名表"
     # README.md 是目录入口（2026-11-07 补），不是构件签名表，不能计入构件数
     parts = [p for p in d.glob("*.md") if p.name != "README.md"]
     files = {p.stem for p in parts}
     missing = [p for p in SCREENSHOT_PKGS if p not in files]
     assert not missing, f"截图里这些构件没有签名表：{missing}"
-    src = json.loads((ROOT / "docs/audit/artifacts/extension-surface-20261029/interfaces.json")
+    src = json.loads((ROOT / "docs/audit/artifacts/extension-surface-20261118/interfaces.json")
                      .read_text(encoding="utf-8"))["sources"]
     assert len(files) == len(src), f"packages 文件数 {len(files)} != 索引构件数 {len(src)}"
     # 抽查：每个文件必须有内容，且最大的几个不能是空壳
@@ -622,7 +622,7 @@ def test_registration_mechanism_fact():
                 "### 7.4 平台不用 Java SPI（反证）", "## 8. Evidence"):
         assert sec in t, f"注册机制格缺段落 {sec}"
 
-    root = ROOT / "docs/audit/artifacts/extension-surface-20261029"
+    root = ROOT / "docs/audit/artifacts/extension-surface-20261118"
     scan = json.loads((root / "registration-scan.json").read_text(encoding="utf-8"))
     seen: dict[str, list] = {}
     for pkg, r in scan["jars"].items():
@@ -676,7 +676,7 @@ def test_consumer_scan_fact():
                 "### 7.5 同名不同包是这轮最大的坑", "## 8. Evidence"):
         assert sec in t, f"引用面格缺段落 {sec}"
 
-    art = ROOT / "docs/audit/artifacts/extension-surface-20261029/consumers.json"
+    art = ROOT / "docs/audit/artifacts/extension-surface-20261118/consumers.json"
     assert art.exists(), "缺 consumers.json"
     d = json.loads(art.read_text(encoding="utf-8"))
     rows = d["rows"]
@@ -709,7 +709,7 @@ def test_dto_fields_fact():
                 "### 7.3 三个坑", "## 8. Evidence"):
         assert sec in t, f"DTO 格缺段落 {sec}"
 
-    d = ROOT / "docs/audit/artifacts/extension-surface-20261029/dto-fields"
+    d = ROOT / "docs/audit/artifacts/extension-surface-20261118/dto-fields"
     assert (d / "README.md").exists(), "缺 dto-fields/README.md"
     files = {x.stem for x in d.glob("*.md")} - {"README"}
     assert len(files) >= 10, f"DTO 域文件只有 {len(files)} 个"
@@ -747,7 +747,7 @@ def test_enums_and_constants_fact():
                 "### 7.4 拿不到的东西：枚举的自定义值", "## 8. Evidence"):
         assert sec in t, f"枚举格缺段落 {sec}"
 
-    art = ROOT / "docs/audit/artifacts/extension-surface-20261029"
+    art = ROOT / "docs/audit/artifacts/extension-surface-20261118"
     d = json.loads((art / "interfaces.json").read_text(encoding="utf-8"))
     cs = d["classes"]
     enums = [c for c in cs.values() if c.get("kind") == "enum"]
@@ -779,7 +779,7 @@ def test_platform_annotations_fact():
                 "### 7.3 @Retention", "## 8. Evidence"):
         assert sec in t, f"注解格缺段落 {sec}"
 
-    ann = ROOT / "docs/audit/artifacts/extension-surface-20261029/annotations.md"
+    ann = ROOT / "docs/audit/artifacts/extension-surface-20261118/annotations.md"
     assert ann.exists(), "缺 annotations.md"
     a = ann.read_text(encoding="utf-8", errors="replace")
     rows = a.count("| `")  # 粗略：明细表行
@@ -815,7 +815,7 @@ def test_registration_discovery_chain():
     assert "不是给业务扩展点用的通用注册机制" in t, "子类型扫描的结论没写清"
 
     # 扫描产物必须存在且只有极少数类型（防止有人把它当成万用通路）
-    sd = ROOT / "docs/audit/artifacts/extension-surface-20261029/subtype-discovery.json"
+    sd = ROOT / "docs/audit/artifacts/extension-surface-20261118/subtype-discovery.json"
     assert sd.exists(), "缺 subtype-discovery.json"
     d = json.loads(sd.read_text(encoding="utf-8"))
     assert d["total_types"] <= 6, f"子类型扫描类型数 {d['total_types']} 过多，结论要重写"
@@ -873,7 +873,7 @@ def test_business_action_index_fact():
     assert "已拿到实现类" in t, "没写清实现来源（应从 Artifactory 下 21 个 *-biz）"
     assert "没有 `-sources.jar`" in t or "无 sources" in t, "没说明是反编译不是源码"
 
-    ai = ROOT / "docs/audit/artifacts/extension-surface-20261029/action-index.md"
+    ai = ROOT / "docs/audit/artifacts/extension-surface-20261118/action-index.md"
     assert ai.exists(), "缺 action-index.md"
     a = ai.read_text(encoding="utf-8", errors="replace")
     for must in ("## 覆盖现实", "## 动作分布", "## 发布", "## 创建", "## 查询", "## 怎么用"):
@@ -932,7 +932,7 @@ def test_api_usage_cards_fact():
     assert "模板code/模板ID两者传其一" in b, "BpmSendDto.templateId 的平台说明丢了"
     assert "泛化调用" in b and "interfaceName" in b, "卡片缺泛化调用模板"
 
-    meta = ROOT / "docs/audit/artifacts/extension-surface-20261029/dto-meta.json"
+    meta = ROOT / "docs/audit/artifacts/extension-surface-20261118/dto-meta.json"
     assert meta.exists(), "缺 dto-meta.json"
     m = json.loads(meta.read_text(encoding="utf-8"))
     assert m["with_meta"] > 1000, f"dto-meta 只覆盖 {m['with_meta']} 个 DTO"
@@ -990,7 +990,7 @@ def test_skill_navigation_points_to_real_files():
         assert (skill_dir / "references" / r).exists(), f"引用了不存在的 reference：{r}"
 
     # 导航表里的产物路径必须存在（取几个关键的）
-    D = ROOT / "docs/audit/artifacts/extension-surface-20261029"
+    D = ROOT / "docs/audit/artifacts/extension-surface-20261118"
     for p in (D / "action-index.md", D / "interfaces.json",
               D / "impl-map.json", D / "dto-meta.json"):
         assert p.exists(), f"导航指向的产物不存在：{p.name}"

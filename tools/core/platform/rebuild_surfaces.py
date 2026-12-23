@@ -13,7 +13,7 @@ udc 族 5.3.517），而扩展工程 pom 用的是 5.3.600/5.3.603/5.3.601/5.3.6
 用法：
   python tools/core/platform/rebuild_surfaces.py \
       --interfaces <interfaces.json> --repo <MAVEN_REPO>/com/seeyon \
-      --out-dir docs/audit/artifacts/extension-surface-20261029/batch2 \
+      --out-dir docs/audit/artifacts/extension-surface-20261118/batch2 \
       --only-changed --jobs 6
 """
 from __future__ import annotations

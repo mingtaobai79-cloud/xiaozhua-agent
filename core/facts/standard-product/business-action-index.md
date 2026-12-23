@@ -135,7 +135,7 @@ BeanCopier.copy                                        ← DTO 拷贝
 ## 8. Evidence
 
 ```
-docs/audit/artifacts/extension-surface-20261029/
+docs/audit/artifacts/extension-surface-20261118/
   action-index.md   124 KB（覆盖现实 → 动作分布 → 八类动作逐条 → 查询类聚合 → 用法 → 缺口）
   impl-map.json      51 KB（269 个接口 → 实现类，读字节码 implements 子句）
 

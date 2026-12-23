@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path("<XIAOZHUA_AGENT_ROOT>")
 FACT = ROOT / "core/facts/standard-product/platform-package-capability-index.md"
-IP = ROOT / "docs/audit/artifacts/extension-surface-20261029/interfaces.json"
+IP = ROOT / "docs/audit/artifacts/extension-surface-20261118/interfaces.json"
 
 
 def is_anno(c: dict) -> bool:

@@ -41,7 +41,7 @@ FORBIDDEN = {
 
 # 人工裁决过的资产（键 = 相对 docs/audit/artifacts 的路径）
 EXPORT_POLICY: dict[str, tuple[str, str]] = {
-    "extension-surface-20261029": ("可重建", "原始反编译面 293 MB；签名已由 signatures.txt.gz 覆盖，"
+    "extension-surface-20261118": ("可重建", "原始反编译面 293 MB；签名已由 signatures.txt.gz 覆盖，"
                                             "契约/字段/实现类已由 surface-index.tar.gz + udc-platform 包覆盖"),
     "decompiled": ("不收录", "50 个临时 CFR 目录、版本重复，混 101 处客户组织名 / 218 处环境域名 / "
                             "178 处真实 appId / 11 处真人名；需要源码用 cfr-0.152.jar 重跑"),

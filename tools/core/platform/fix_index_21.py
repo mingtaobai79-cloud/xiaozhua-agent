@@ -21,7 +21,7 @@ def main() -> int:
     if "㉑" in t:
         print("已存在 ㉑，跳过")
         return 0
-    anchor = "证据 `docs/audit/artifacts/extension-surface-20261029"
+    anchor = "证据 `docs/audit/artifacts/extension-surface-20261118"
     i = t.find(anchor)
     if i == -1:
         print("ERR: 找不到插入锚点")

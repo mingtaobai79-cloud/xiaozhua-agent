@@ -149,7 +149,7 @@ DTO 放 `genericType`。给错了会 `ClassUtils.getClass` 成功但反序列化
       @org.apache.dubbo.config.annotation.DubboService
 
 映射
-  docs/audit/artifacts/extension-surface-20261029/impl-map.json   269 接口
+  docs/audit/artifacts/extension-surface-20261118/impl-map.json   269 接口
 ```
 
 ## 9. Verified
