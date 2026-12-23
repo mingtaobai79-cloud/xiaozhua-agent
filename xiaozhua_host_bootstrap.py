@@ -1358,7 +1358,8 @@ def bootstrap(*, credential_file: str | None = None, allow_network: bool = False
                 "contracts": "docs/operation-contracts/udc/microflow/（25 份）",
                 "tools": MF_TOOLS,
                 "status": "WIRED",
-                "note": "节点构造器 18 个 + G1–G41 闸门 + 触发器 + 发布；"
+                "note": "★标准微流程（页面搭节点，type=SERVICE）；节点构造器 18 个 + G1–G41 闸门 + 触发器 + 发布；"
+                        "自定义微流程（type=CUSTOM 写 Java 扩展）见 custom_microflow，勿混；"
                         "★app/structure 必须来自实体选择器，不能手拼",
             },
             "menu": {
