@@ -19,6 +19,8 @@ BUILD_INFO_TEXT = ("[INFO] 后端编译 后端构建详细日志:http://h/servic
 def test_storage_key_from_build_info_text():
     assert _storage_key(BUILD_INFO_TEXT) == "compile-info/123/20261121034003/backBuild.log"
     assert _storage_key("no log here") == ""
+    # frontBuild.log 同形态（LIVE：构建信息文本里两个都在）
+    assert _storage_key("storageKey=compile-info/1/2/frontBuild.log").endswith("frontBuild.log")
 
 
 def test_classify_counts_maven_errors():

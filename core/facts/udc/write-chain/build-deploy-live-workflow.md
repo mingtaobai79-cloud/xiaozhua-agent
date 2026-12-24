@@ -183,6 +183,11 @@ ck = '; '.join('%s=%s' % (x['name'], x['value'])
 - 下载：`GET /service/udc/file/download?storageKey=compile-info/<appId>/<buildVersion>/backBuild.log`（带 cookie）。
   日志按阶段分段（元数据准备 / 一致性检测 / 生成后端代码 / 打包 / 镜像），编译失败含 maven `COMPILATION ERROR`。
 - **负证据**：`/service/udc/deploy/back-build-log/<appId>`、`/service/udc/sandbox/back-build-log/<appId>` 均 **404**。
+- **复测（2026-12-24 LIVE，datamigration 应用，只读）**：`udcSandboxBuildInfoAppGet(path:{appId})` 的
+  `content` 里同时出现 `compile-info/<appId>/<buildVersion>/` 下的 `frontBuild.log` 与 `backBuild.log` 两个
+  storageKey（各出现 2 次）；`backBuild.log` 下载 200，264 行、0 条 `[ERROR]` 的 SUCCESS 构建正文开头为
+  `------------构建参数------------ 当前环境:… 应用类型:NORMAL 发布ID:…`。两个 `back-build-log` 路径返回的是
+  275 字节的 `Whitelabel Error Page`（Spring 无映射 = 404），与上面的负证据一致。
 
 → 写 -ext 代码时引用生成类（实体 AppService / 微流程 Service / DTO）的路径规则见
 `extend-code-reference.md`。

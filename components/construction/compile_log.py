@@ -14,7 +14,7 @@ import urllib.parse
 from typing import Any, Callable
 
 BACKBUILD_RE = re.compile(
-    r"storageKey=(compile-info/[^/\s]+/[^/\s]+/backBuild\.log)"
+    r"storageKey=(compile-info/[^/\s\"']+/[^/\s\"']+/(?:back|front)Build\.log)"
 )
 #: maven 编译错误行（javac 输出形态：`[ERROR] 文件.java:[12,5] cannot find symbol`）
 MAVEN_ERR_RE = re.compile(
