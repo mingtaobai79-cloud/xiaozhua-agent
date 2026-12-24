@@ -326,7 +326,7 @@ def build_tool_schemas(caps: dict[str, Callable]) -> list[dict]:
         "expression_filter": "构造 LIST_OPERATION FILTER 过滤条件表达式（返回 {title,schema}）。需显式 host+cookie。两种形态：field+op+const 或 spec(AST)。★containsText 参数顺序 (被查文本, 子串)。",
         "repo_sync": "客开仓库写操作 pull/commit/push。★必须 confirm=True；★commit 的 paths 必填且拒 -A 全量；★pull 只 --ff-only；★无上游分支直接拒。",
         "repo_state": "客开仓库只读状态：分支/remote/ahead/behind/改动/最近提交/工程形态。★只读，commit/push 不在这里；★拿不到回 ok=False 不返回空壳。",
-        "code_targets": "客开代码该写在哪（custom_service/custom_page/spi/entity_ext）+ 约束。★不出死模板源码，代码由宿主写；★会先探五模块/单模块形态。",
+        "code_targets": "客开代码该写在哪（custom_service/custom_page/spi/entity_ext）+ 约束。★不出死模板源码，代码由宿主写；★会先探五模块/单模块形态；★entity_ext 带 reference_names 指引（已建实体/微流程按名引用）。",
         "project_shape": "探后端工程形态：五模块（只有 -ext/extend 可写）/ 单模块 / UNKNOWN。★两种形态并存，别默认五模块。",
         "repo_url": "拼客开仓库地址。★git_base 必填——域名随客户变、仓库组随环境变，不猜。可从已有 clone 的 local_repo_dir 反推。",
         "app_dependency_body": "构造添加依赖 body（SERVICE 应用依赖 / FRONTEND 组件依赖共用同一写口）。★params0 是数组；★FRONTEND 额外必须 10 个字段，缺了不生效；★写后平台自动串发一致性检测。",

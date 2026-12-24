@@ -105,6 +105,37 @@ def git_base_from_local(repo_dir: str) -> Optional[str]:
     return m.group(1) if m else None
 
 
+def reference_names(app_name: str, *, entities: list[str] = (),
+                    microflows: list[str] = ()) -> Dict[str, Any]:
+    """已建好的实体 / 自定义微流程，在 -ext 代码里该引用的全名。
+
+    ★ 生成类不在 src/：实体 → 依赖 jar（target/inspect 有抽样 class）；
+      自定义微流程 → target/generated_stubs 的 <Mf>ServiceService.java（源码 stub）。
+    ★ 包名规则 = com.seeyon.<appName>.*，与 appId 无关。
+    事实：core/facts/udc/write-chain/extend-code-reference.md
+    """
+    base = "com.seeyon." + (app_name or "<appName>")
+    out: Dict[str, Any] = {"appName": app_name, "basePackage": base,
+                           "entities": [], "microflows": [],
+                           "note": "生成类不在 src/；编译期靠依赖 jar / target/inspect 的 class 校验"}
+    for name in entities or []:
+        cls = name[:1].upper() + name[1:]
+        out["entities"].append({
+            "name": cls,
+            "appService": "%s.api.%sAppService" % (base, cls),
+            "dto": "%s.dto.%sDto" % (base, cls),
+        })
+    for name in microflows or []:
+        cls = name[:1].upper() + name[1:]
+        out["microflows"].append({
+            "name": cls,
+            "service": "%s.api.microflow.%sService" % (base, cls),
+            "in": "%s.dto.microflow.%sIn" % (base, cls),
+            "out": "%s.dto.microflow.%sOut" % (base, cls),
+        })
+    return out
+
+
 def targets_for(target: str, app_name: str, *,
                 backend_dir: str = "", frontend_dir: str = "",
                 page_url: str = "", extension_point: str = "") -> Dict[str, Any]:
@@ -195,7 +226,10 @@ def targets_for(target: str, app_name: str, *,
         out.update({
             "files": [{"path": (shape.get("writable_root") or "<root>") + "/extend/",
                        "side": "backend", "note": "自由客开代码"}],
-            "constraints": ["只写 extend/ 下的内容，其余模块重新构建会覆盖"],
+            "constraints": ["只写 extend/ 下的内容，其余模块重新构建会覆盖",
+                            "★已建实体/微流程可直接按名引用（生成类不在 src/）："
+                            "reference_names 给全名"],
+            "reference": "core/facts/udc/write-chain/extend-code-reference.md",
         })
         return out
 
