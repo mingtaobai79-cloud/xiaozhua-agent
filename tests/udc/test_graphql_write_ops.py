@@ -83,11 +83,13 @@ def test_runtime_ops_backfill_no_duplicates():
     from components.udc.graphql_write_ops import RUNTIME_OPS, RUNTIME_OPS_PENDING
     mods = {e["op"] for xs in MODULES.values() for e in xs}
     ops = [e["op"] for e in RUNTIME_OPS]
-    assert len(ops) == len(set(ops)) == 51
+    assert len(ops) == len(set(ops)) == 58
     assert not (set(ops) & mods), "补录与主目录重名"
     assert not (set(ops) & set(RUNTIME_OPS_PENDING)), "补录与待补清单重名"
     for e in RUNTIME_OPS:
-        assert e["paramsType"] and e["paramsKey"] and e["form"] and "?" in e["verb"]
+        assert e["form"] and "?" in e["verb"]
+        if e["form"] != "BARE":
+            assert e["paramsType"] and e["paramsKey"]
     assert op_entry(ops[0]) is not None
 
 

@@ -6,16 +6,16 @@
 ## 一、先搞清三个数（别被旧数字误导）
 
 ```
-全平台接口   1457          （1145 facade + 312 biz）
-UDC 接口     274 = 250 真接口 + 24 注解
-250 = 55 AppService + 195 其他
-195 = 128 带 abstract + 67 无 abstract
-128 = 101 有平台实现 + 27 纯扩展位
-128 + 23 注解 = 151（决策表口径）
+全平台接口   1144 = 1035 真接口 + 109 注解（91 构件 / 10453 类）
+UDC 接口     273 = 249 真接口 + 24 注解
+249 = 55 AppService + 194 其他
+194 = 127 带 abstract + 67 无 abstract
+127 = 100 有平台实现 + 27 纯扩展位
+127 + 23 注解 = 150（决策表口径）
 ```
 
-- **151** 是「决策表里归类的带 abstract 扩展点 + 注解」
-- **128** 是真接口扩展点
+- **150** 是「决策表里归类的带 abstract 扩展点 + 注解」
+- **127** 是真接口扩展点
 - **27** 是纯扩展位（平台无实现，等你实现）
 
 ## 二、按场景找接口
@@ -24,7 +24,7 @@ UDC 接口     274 = 250 真接口 + 24 注解
 |---|---|---|---|
 | 发布前校验，不通过就拦下 | `DeployBeforeService` | `boolean handle(AppContext)` | 7 |
 | 元数据构建后补一段处理 | `AppMetaDataContextPostProcess` | `void postProcessAppMetaDataContext(AppContext)` | 27 |
-| 生成新文件/配置类 | `CodeTask` | `String code(CodeContext)` | 50 |
+| 生成新文件/配置类 | `CodeTask` | `String code(CodeContext)` | 52 |
 | 导出时多一类产物 | `TransportHandler` | `List<SchemaInfo> out(CodeContext)` | 32 |
 | 导入时自己处理一段 | `Importable` | `void in(TransportData)` | 29 |
 | 属性类型 A→B 要迁数据 | `TypeChangeSqlResolver` | `boolean match(AttributeDto, AttributeDto, CodeContext)` | 5 |
@@ -80,7 +80,7 @@ Object MicroFlowProxyAppMicroFlow.invokeAppServiceMethod(MicroFlowRestRequestDto
 // 取参数：req.getRequestData() / req.getRestMetadata()
 ```
 
-- 128 个微流程扩展接口见 `udc-microflow-extend-interfaces.md`
+- 127 个微流程扩展接口见 `udc-microflow-extend-interfaces.md`
 - 业务错误抛 `MicroFlowCustomErrorException(code, message)`
 - 组织人员 8 个构造：`buildMemberCoreByUserId(String)` 等
 

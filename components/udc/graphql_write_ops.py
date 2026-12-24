@@ -355,13 +355,14 @@ READ_OPS: dict[str, tuple[dict[str, str], ...]] = {
 }
 
 # ===== RUNTIME 补录（2026-12-23）=====
-# 来源：frontend-extraction.json store_registry（Node webpack runtime, RUNTIME 证据）。
-# 这 %d 个 op 是前端 runtime 在调、原主 bundle 扫描没覆盖到的；paramsType/paramsKey 逐字取自
-# store_registry，未臆造。其余 runtime-only op 待拿到参数形态后再补。
-RUNTIME_OPS: tuple[dict[str, str], ...] = (  # 51 条
+# 来源：frontend-extraction.json store_registry + FRONTEND-CHUNK-INVENTORY.md（store chunk 注册表）。
+# 51 条 paramsType/paramsKey 齐全；7 条为 store chunk 零入参/BARE（paramsKey 无 → BARE）。
+RUNTIME_OPS: tuple[dict[str, str], ...] = (  # 58 条
+    _entry("appCommonSystemConfigSystemConfigGet", "", ""),
     _entry("appCommonThemeSelectDefaultBrandPost", "appCommonThemeSelectDefaultBrandPostInputBody", "body"),
     _entry("cdpDataUdcPortletReportAppListPost", "cdpDataUdcPortletReportAppListPostInputBody", "body"),
     _entry("udcAffairListPost", "udcAffairListPostInputBody", "body"),
+    _entry("udcApplicationVersionPlatformGet", "udcApplicationVersionPlatformGetInputBody", ""),
     _entry("udcApplicationVersionPlatformServiceGet", "udcApplicationVersionPlatformServiceGetInputBody", "path"),
     _entry("udcDataFlowDeleteContentPost", "udcDataFlowDeleteContentPostInputBody", "body"),
     _entry("udcDataFlowEntityNotExistIdsPost", "udcDataFlowEntityNotExistIdsPostInputBody", "body"),
@@ -375,6 +376,9 @@ RUNTIME_OPS: tuple[dict[str, str], ...] = (  # 51 条
     _entry("udcDeductionRuleCountPost", "udcDeductionRuleCountPostInputBody", "body"),
     _entry("udcDeductionRuleDeletePost", "udcDeductionRuleDeletePostInputBody", "body"),
     _entry("udcEntityOpenApiSelectGet", "udcEntityUpdateExtensionLinkagePostInputBody", "body"),
+    _entry("udcEnvCurrentEnvGet", "", ""),
+    _entry("udcExpressionSystemVariableListGet", "", ""),
+    _entry("udcFeatureListGet", "", ""),
     _entry("udcFunctionBatchDeletePost", "udcFunctionBatchDeletePostInputBody", "body"),
     _entry("udcFunctionCopyPost", "udcFunctionCopyPostInputBody", "body"),
     _entry("udcFunctionSelectFunctionTreePost", "udcFunctionSelectFunctionTreePostInputBody", "body"),
@@ -410,11 +414,11 @@ RUNTIME_OPS: tuple[dict[str, str], ...] = (  # 51 条
     _entry("udcRuntimeDeployNormalPost", "udcRuntimeDeployNormalPostInputBody", "body"),
     _entry("udcRuntimeDeployPost", "udcRuntimeDeployPostInputBody", "body"),
     _entry("udcSandboxResourcesGet", "udcSandboxBatchCleanStopPostInputBody", "body"),
+    _entry("udcScalabilityOptionSelectAllOptionNamePost", "", ""),
+    _entry("udcStereotypeListGet", "", ""),
 )
 
-RUNTIME_OPS_PENDING: tuple[str, ...] = (  # 前端在调但参数形态还没拿到
-    "appCommonSystemConfigSystemConfigGet",
-    "udcApplicationVersionPlatformGet",
+RUNTIME_OPS_PENDING: tuple[str, ...] = (  # 77 条，参数形态未取得
     "udcAttachmentTemplateCreateBatchPost",
     "udcCtpManagerSandboxUsePost",
     "udcDataFlowListEntityPost",
@@ -422,9 +426,6 @@ RUNTIME_OPS_PENDING: tuple[str, ...] = (  # 前端在调但参数形态还没拿
     "udcDataFlowMappingGet",
     "udcDataFlowMappingInitDataPost",
     "udcDataFlowMappingUpdatePost",
-    "udcEnvCurrentEnvGet",
-    "udcExpressionSystemVariableListGet",
-    "udcFeatureListGet",
     "udcFileDownloadUrlGet",
     "udcFormUpgradeDeployDeletePost",
     "udcFormUpgradeDeployExportRecordPost",
@@ -495,9 +496,8 @@ RUNTIME_OPS_PENDING: tuple[str, ...] = (  # 前端在调但参数形态还没拿
     "udcSandboxTenantConfigDeleteGet",
     "udcSandboxTenantConfigSearch",
     "udcSandboxTenantConfigUpdatePost",
-    "udcScalabilityOptionSelectAllOptionNamePost",
-    "udcStereotypeListGet",
 )
+
 
 # LIVE 实证补充（主 store bundle 未含 fieldType 定义；来源 §2.7.7 写链冒烟；分源登记，
 # 不与 bundle 静态目录混同）。

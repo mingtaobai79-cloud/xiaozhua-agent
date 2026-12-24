@@ -5,18 +5,18 @@
  "ops": [
   {
    "op": "appCommonSystemConfigSystemConfigGet",
-   "module": "runtime-only",
-   "in_catalog": false,
+   "module": "runtime-backfill",
+   "in_catalog": true,
    "in_runtime": true,
    "in_semantic": false,
-   "verb_hint": "",
-   "form": "",
+   "verb_hint": "READ?/CHECK?",
+   "form": "BARE",
    "contracts": [],
    "write": false,
    "readback": false,
    "builder": [],
    "status": [],
-   "evidence": ""
+   "evidence": "RUNTIME"
   },
   {
    "op": "appCommonThemeSelectDefaultBrandPost",
@@ -584,18 +584,18 @@
   },
   {
    "op": "udcApplicationVersionPlatformGet",
-   "module": "runtime-only",
-   "in_catalog": false,
+   "module": "runtime-backfill",
+   "in_catalog": true,
    "in_runtime": true,
    "in_semantic": false,
-   "verb_hint": "",
-   "form": "",
+   "verb_hint": "READ?/CHECK?",
+   "form": "BARE",
    "contracts": [],
    "write": false,
    "readback": false,
    "builder": [],
    "status": [],
-   "evidence": ""
+   "evidence": "RUNTIME"
   },
   {
    "op": "udcApplicationVersionPlatformServiceGet",
@@ -1923,18 +1923,18 @@
   },
   {
    "op": "udcEnvCurrentEnvGet",
-   "module": "runtime-only",
-   "in_catalog": false,
+   "module": "runtime-backfill",
+   "in_catalog": true,
    "in_runtime": true,
    "in_semantic": false,
-   "verb_hint": "",
-   "form": "",
+   "verb_hint": "READ?/CHECK?",
+   "form": "BARE",
    "contracts": [],
    "write": false,
    "readback": false,
    "builder": [],
    "status": [],
-   "evidence": ""
+   "evidence": "RUNTIME"
   },
   {
    "op": "udcEventCreateWithDataPost",
@@ -2119,33 +2119,33 @@
   },
   {
    "op": "udcExpressionSystemVariableListGet",
-   "module": "runtime-only",
-   "in_catalog": false,
+   "module": "runtime-backfill",
+   "in_catalog": true,
    "in_runtime": true,
    "in_semantic": false,
-   "verb_hint": "",
-   "form": "",
+   "verb_hint": "READ?/CHECK?",
+   "form": "BARE",
    "contracts": [],
    "write": false,
    "readback": false,
    "builder": [],
    "status": [],
-   "evidence": ""
+   "evidence": "RUNTIME"
   },
   {
    "op": "udcFeatureListGet",
-   "module": "runtime-only",
-   "in_catalog": false,
+   "module": "runtime-backfill",
+   "in_catalog": true,
    "in_runtime": true,
    "in_semantic": true,
-   "verb_hint": "",
-   "form": "",
+   "verb_hint": "READ?/CHECK?",
+   "form": "BARE",
    "contracts": [],
    "write": false,
    "readback": false,
    "builder": [],
    "status": [],
-   "evidence": ""
+   "evidence": "RUNTIME"
   },
   {
    "op": "udcFileDownloadUrlGet",
@@ -5317,18 +5317,18 @@
   },
   {
    "op": "udcScalabilityOptionSelectAllOptionNamePost",
-   "module": "runtime-only",
-   "in_catalog": false,
+   "module": "runtime-backfill",
+   "in_catalog": true,
    "in_runtime": true,
    "in_semantic": true,
-   "verb_hint": "",
-   "form": "",
+   "verb_hint": "READ?/CHECK?",
+   "form": "BARE",
    "contracts": [],
    "write": false,
    "readback": false,
    "builder": [],
    "status": [],
-   "evidence": ""
+   "evidence": "RUNTIME"
   },
   {
    "op": "udcScalabilityOptionSelectByAppidTreeAppGet",
@@ -5428,18 +5428,18 @@
   },
   {
    "op": "udcStereotypeListGet",
-   "module": "runtime-only",
-   "in_catalog": false,
+   "module": "runtime-backfill",
+   "in_catalog": true,
    "in_runtime": true,
    "in_semantic": true,
-   "verb_hint": "",
-   "form": "",
+   "verb_hint": "READ?/CHECK?",
+   "form": "BARE",
    "contracts": [],
    "write": false,
    "readback": false,
    "builder": [],
    "status": [],
-   "evidence": ""
+   "evidence": "RUNTIME"
   },
   {
    "op": "udcUdcEnumCategoryDeletePost",

@@ -1,7 +1,7 @@
 # standard-product｜扩展点决策表：要干什么 → 实现哪个接口
 
-> 本格回答**「我这个需求该挂哪个钩子」**。151 个带 abstract 的 UDC 接口里，
-> **128 个是真接口**（101 有平台实现 / 27 纯扩展位）、**23 个是注解**。
+> 本格回答**「我这个需求该挂哪个钩子」**。150 个带 abstract 的 UDC 接口里，
+> **127 个是真接口**（100 有平台实现 / 27 纯扩展位）、**23 个是注解**。
 > 接口全量签名见 `docs/audit/artifacts/extension-surface-20261118/extension-points.md`；
 > 落位规则见 `extension-project-skeleton.md`（只有 ext 能写）；
 > 入参对象见 `udc-microflow-extend-interfaces.md` §7.7。
@@ -42,7 +42,7 @@
 
 ## 7. Known Constraints
 
-**口径**：`interfaces.json` 里 UDC 有 274 个接口 = 250 真接口 + 24 注解；真接口里 55 个是 `*AppService` 调用面（你调它）、128 个带 abstract 是扩展点（你实现它）、67 个无 abstract 是标记/纯 default。本表只讲这 128 个。
+**口径**：`interfaces.json`（91 构件 / 1144 接口 = 1035 真 + 109 注解）里 UDC 有 273 个接口 = 249 真接口 + 24 注解；249 里 55 个是 `*AppService` 调用面（你调它）、194 其他 = 127 个带 abstract 扩展点（100 有实现 + 27 纯扩展位）+ 67 个无 abstract（标记/纯 default）。本表只讲这 127 个真扩展点（+23 注解 = 150）。
 
 ### 7.1 不能 implements 的三类（先排除）
 
@@ -160,9 +160,9 @@
 ## 8. Evidence
 
 ```
-① 接口与实现关系  docs/audit/artifacts/extension-surface-20261118/interfaces.json（91 构件 / 10414 类）
+① 接口与实现关系  docs/audit/artifacts/extension-surface-20261118/interfaces.json（91 构件 / 10453 类 / 106451 方法）
 ② 落地表          docs/audit/artifacts/extension-surface-20261118/extension-points.md
-                  （128 真接口：101 有实现 + 27 纯扩展位；23 注解）
+                  （150 个带 abstract：127 真接口 = 100 有实现 + 27 纯扩展位；23 注解）
 ③ 注解判定        extends 含 java.lang.annotation.Annotation → @interface
 ④ 落位规则        extension-project-skeleton.md（只有 -ext/extend/ 可写）
 ⑤ 入参对象        udc-microflow-extend-interfaces.md §7.7（TransportData / AppContext / CodeContext）

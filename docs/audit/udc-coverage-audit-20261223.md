@@ -198,8 +198,8 @@ registry 状态分布：BLOCKED 1、DENIED 10、OBSERVED 86、UNKNOWN 8、UNVERI
 
 ## 11. 2026-12-23 补录（RUNTIME_OPS）
 
-- 从 `frontend-extraction.json` 的 `store_registry` 补录 **51** 个 runtime-only op 进 `graphql_write_ops.RUNTIME_OPS`
+- 从 `frontend-extraction.json` 的 `store_registry` 与 `FRONTEND-CHUNK-INVENTORY.md` 补录 **58** 个 runtime-only op 进 `graphql_write_ops.RUNTIME_OPS`
   （`paramsType`/`paramsKey` 逐字取 store_registry，未臆造；证据级 RUNTIME）。
-- 其余 **84** 个 runtime-only op 参数形态未拿到，登记在 `RUNTIME_OPS_PENDING`，未进 catalog。
-- 补录后：catalog 286（STATIC 235 + RUNTIME 51），catalog∩runtime 220，仍只 runtime 的 84；catalog 有 runtime 无的 66。
+- 其余 **77** 个 runtime-only op 参数形态未拿到（前端 page chunk 已不在本机，需重取 158 chunk），登记在 `RUNTIME_OPS_PENDING`，未进 catalog。
+- 补录后：catalog 293（STATIC 235 + RUNTIME 58，其中 7 条零入参/BARE），catalog∩runtime 227，仍只 runtime 的 77；catalog 有 runtime 无的 66。
 - 覆盖矩阵同步重算：`docs/audit/udc-coverage-matrix-20261223.json`（schema v2，带 `evidence` 列）。
