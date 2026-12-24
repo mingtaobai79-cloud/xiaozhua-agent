@@ -29,6 +29,7 @@
 """
 from __future__ import annotations
 
+import json
 import re
 import time
 from typing import Any, Callable
@@ -173,6 +174,17 @@ def build_and_watch(*, host: str, cookie: str, app_id: str, app_name: str = "",
     state = str(build.get("state") or "").upper()
     out["state"] = state
     out["ok"] = bool(build.get("ok"))
+
+    # ②b 编译日志（只读）：FAILED 时从构建信息 / compileLogUrl 取 backBuild.log storageKey
+    try:
+        from components.construction.compile_log import _storage_key, fetch_compile_log
+        key = _storage_key(json.dumps(build, ensure_ascii=False), str(build.get("msg") or ""))
+        if not key and build.get("compileLogUrl"):
+            key = _storage_key(str(build.get("compileLogUrl")))
+        if key:
+            out["compileLog"] = fetch_compile_log(host=host, cookie=cookie, storage_key=key)
+    except Exception as e:
+        out["compileLogError"] = "%s: %s" % (type(e).__name__, e)
 
     # ③ 拉日志（只读；失败不影响构建结论）
     try:

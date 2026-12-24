@@ -272,7 +272,10 @@ class PlatformBuilder:
             total_time=str(last.get("totalTime") or ""),
             deploy_id=deploy_id, log_tail=tail, problems=problems,
             detail={"validate": last.get("validate"),
-                    "buildVersion": last.get("buildVersion")},
+                    "buildVersion": last.get("buildVersion"),
+                    # 编译日志链接（DeployRecordDto.compileLogUrl）：失败时能直接定位
+                    "compileLogUrl": last.get("compileLogUrl") or "",
+                    "msg": last.get("msg") or ""},
         )
 
     # ---------------- 一步到位 ----------------

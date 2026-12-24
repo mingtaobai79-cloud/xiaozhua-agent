@@ -763,3 +763,14 @@ class _HttpAdapter:
 
     def get_json(self, path: str) -> dict:
         return self._call("GET", path)
+
+    def get_text(self, path: str) -> str:
+        """取纯文本（编译日志等非 JSON 响应）。"""
+        import subprocess
+        url = self.host + path if path.startswith("/") else "%s/%s" % (self.host, path)
+        cmd = ["curl", "-s", "-X", "GET", url,
+               "-H", "Cookie: %s" % self.cookie,
+               "--max-time", str(int(self.timeout))]
+        r = subprocess.run(cmd, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        return r.stdout or ""
