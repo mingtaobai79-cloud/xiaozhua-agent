@@ -149,3 +149,48 @@ registry 状态分布：BLOCKED 1、DENIED 10、OBSERVED 86、UNKNOWN 8、UNVERI
 - 没核 REST 每条路由的真实 DTO（路由行只有 Controller/路径/方法/方法名）。
 - 没把 MCP 进程 `XIAOZHUA_ALLOW_NETWORK` 打开验证写通道。
 - 真机闭环数只能引用既有证据文档，本文件不复述未复核的历史数字。
+
+## 10. 前端 runtime 对照（2026-12-23 追加）
+
+数据源：`docs/audit/udc-semantics/frontend-runtime-fn-ops.json`（RUNTIME，Node 执行 webpack 真函数拦截）。
+
+| 指标 | 数量 |
+|---|---:|
+| runtime 唯一 op（含非 UDC） | 322 |
+| runtime 里 UDC 域 op（udc/appCommon/sandbox/cdp 前缀） | 304 |
+| UDC 域 runtime op ∩ catalog | 169 |
+| **UDC 域 runtime op 未进 catalog** | **135** |
+| catalog 有、runtime 未见 | 66 |
+| SEMANTIC_FN_OPS 语义映射覆盖 op | 147（runtime 的 322 里还有 175 无语义函数名） |
+| runtime op ∩ registry 契约 | 18 |
+
+注意：runtime 抽取有噪声，如 `example`、`nctionSelectFunctionTreePost`，统计已按前缀粗筛；含 udc/appCommon/sandbox/cdp 前缀共 304 条，仍可能混入非 UDC 页面 op。
+
+### 10.1 前端在调、catalog 没有的 UDC op（按前缀族）
+
+- **udcPage**（30）：`udcPageAdminV1DeleteGet`、`udcPageComponentAnalysisPackageGet`、`udcPageComponentRefreshGet`、`udcPageComponentSelectAllListByConditionsPost`、`udcPageComponentSelectByGet`、`udcPageComponentUpdatePost`、`udcPageComponentUploadGet`、`udcPageInfoBaseInfoUpdateNamePost`、`udcPageInfoDetailGet`、`udcPageInfoFunctionBaseInfoCreatePost`、`udcPageInfoParamsPageGet`、`udcPageInfoRecoverPost`、`udcPageInfoRelationInfoRelationGroupIdPost`、`udcPageInfoSearchNoPagePost`、`udcPageInfoSelectListByConditionsPost`、`udcPageLayoutRecoverPost`、`udcPageTemplateCheckNamePost`、`udcPageTemplateClassCreatePost`、`udcPageTemplateClassDeletePost`、`udcPageTemplateClassSelectTreeCategoryGet`、`udcPageTemplateClassUpdatePost`、`udcPageTemplateCreateOrUpdatePost`、`udcPageTemplateDeleteByIdsPost`、`udcPageTemplatePublishPost`、`udcPageTemplatePublishedCreateOrUpdatePost`、`udcPageTemplatePublishedDeleteByIdsPost`、`udcPageTemplatePublishedSearch`、`udcPageTemplatePublishedSearchNoPagePost`、`udcPageTemplateSaveAsPost`、`udcPageTemplateSearchNoPagePost`
+- **udcSandbox**（16）：`udcSandboxAppCheckAlertPost`、`udcSandboxClientCheckAllStatusGet`、`udcSandboxClientCheckAllTaskGet`、`udcSandboxClientCreateGet`、`udcSandboxClientDeleteGet`、`udcSandboxClientRestartGet`、`udcSandboxClientSearch`、`udcSandboxResourcesGet`、`udcSandboxSystemConfigGetAppLimitGet`、`udcSandboxSystemConfigGetGet`、`udcSandboxSystemConfigUpdatePost`、`udcSandboxTenantConfigConfigAllTenantGet`、`udcSandboxTenantConfigCreatePost`、`udcSandboxTenantConfigDeleteGet`、`udcSandboxTenantConfigSearch`、`udcSandboxTenantConfigUpdatePost`
+- **udcFunction**（13）：`udcFunctionBatchDeletePost`、`udcFunctionCopyPost`、`udcFunctionCreateFunctionReferPost`、`udcFunctionDefaultPagePost`、`udcFunctionDeletePost`、`udcFunctionDeleteReferPagePost`、`udcFunctionGet`、`udcFunctionPageInParamsReferGet`、`udcFunctionPost`、`udcFunctionSelectFunctionTreePost`、`udcFunctionSortPost`、`udcFunctionUpdateNameFunctionReferPost`、`udcFunctionUpdatePost`
+- **udcData**（10）：`udcDataFlowDeleteContentPost`、`udcDataFlowEntityNotExistIdsPost`、`udcDataFlowListApplicationAppGet`、`udcDataFlowListEntityPost`、`udcDataFlowListManuallyMappingPost`、`udcDataFlowMappingGet`、`udcDataFlowMappingInitDataPost`、`udcDataFlowMappingUpdatePost`、`udcDataTypeDataTypesByAppIdAppGet`、`udcDataTypeSelectByParamsPost`
+- **udcMessage**（8）：`udcMessageCategoryCreatePost`、`udcMessageCategoryDeletePost`、`udcMessageCategoryListPost`、`udcMessageCategoryUpdatePost`、`udcMessageLinkCreatePost`、`udcMessageLinkDeletePost`、`udcMessageLinkListPost`、`udcMessageLinkUpdatePost`
+- **udcForm**（7）：`udcFormUpgradeDeployDeletePost`、`udcFormUpgradeDeployExportRecordPost`、`udcFormUpgradeDeployListInfoPost`、`udcFormUpgradeDeployListRecordPost`、`udcFormUpgradeDeployNodeLastUpgradeResultGet`、`udcFormUpgradeDeployOneClickUpgradePost`、`udcFormUpgradeDeploySilentUpdatePost`
+- **udcDeduction**（6）：`udcDeductionEntityNotExistIdsPost`、`udcDeductionMapDeleteContentPost`、`udcDeductionMapDeletePost`、`udcDeductionMapGet`、`udcDeductionRuleCountPost`、`udcDeductionRuleDeletePost`
+- **udcMicro**（6）：`udcMicroFlowGroupBatchMovePost`、`udcMicroFlowGroupCreatePost`、`udcMicroFlowGroupDeleteBatchPost`、`udcMicroFlowGroupDeletePost`、`udcMicroFlowGroupSelectByTypePost`、`udcMicroFlowGroupUpdatePost`
+- **udcPortlet**（6）：`udcPortletCreatePortletPost`、`udcPortletCreatePost`、`udcPortletDeleteIdPost`、`udcPortletSortPost`、`udcPortletUpdatePortletPost`、`udcPortletUpdatePost`
+- **udcRuntime**（5）：`udcRuntimeAuthAccessUrlPost`、`udcRuntimeDeployFormPost`、`udcRuntimeDeployNormalPost`、`udcRuntimeDeployPost`、`udcRuntimeUpgradeHostAppNameListPost`
+- **udcPortal**（4）：`udcPortalPortalSpaceCreatePost`、`udcPortalPortalSpaceDeletePost`、`udcPortalPortalSpaceSpaceSaveCopyPost`、`udcPortalPortalSpaceUpdatePost`
+- **udcOperation**（3）：`udcOperationLogElementIsExistPost`、`udcOperationLogGet`、`udcOperationLogSearchStorageKeyPost`
+- **udcApplication**（2）：`udcApplicationVersionPlatformGet`、`udcApplicationVersionPlatformServiceGet`
+- **udcMeta**（2）：`udcMetaDataSelectAppListGet`、`udcMetaDataSelectPageLayoutPost`
+- **udcMulti**（2）：`udcMultiEditLockPost`、`udcMultiEditUnlockPost`
+- **appCommonSyste**（1）：`appCommonSystemConfigSystemConfigGet`
+- **appCommonTheme**（1）：`appCommonThemeSelectDefaultBrandPost`
+- **cdpDataUdcPort**（1）：`cdpDataUdcPortletReportAppListPost`
+- **udcAffair**（1）：`udcAffairListPost`
+- **udcAttachment**（1）：`udcAttachmentTemplateCreateBatchPost`
+
+### 10.2 结论
+
+- **不全面**：catalog 只覆盖前端实际调用 UDC op 的 169/304；有 135 个 op 前端在调但 catalog 没收。
+- **不正确/不完整**：catalog 有 66 个 op 在 runtime 里没出现（可能来自静态 bundle 扫描或另一约定），未经调用验证；25 个 builder 只对应 121 个写 op 中的一小部分。
+- registry 覆盖更低：catalog ∩ registry 29，runtime ∩ registry 18。
