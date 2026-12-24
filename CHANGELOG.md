@@ -1,3 +1,16 @@
+## 0.2.20 — 2026-12-24
+
+客开扩展闭环的两块：写 -ext 代码时「已建实体/微流程怎么引用」有了工具与事实；构建失败能自动拉编译日志。
+
+```
+reference      code_targets.reference_names → com.seeyon.<appName>.api.<Entity>AppService /
+               dto.<Entity>Dto / api.microflow.<Mf>Service / dto.microflow.<Mf>In|Out
+compile_log    components/construction/compile_log.py：storageKey=compile-info/.../backBuild.log 提取 → 下载 → maven 错误归类
+build_watch    FAIL 时自动带 compileLog（HTML 响应判 ERROR，不当 0 错）；p5_builder 保留 compileLogUrl/msg
+catalog        RUNTIME_OPS 51 → 58（store chunk 零入参/BARE），待补 77
+facts          extend-code-reference.md（LIVE，无客户标识）；build-deploy §8 日志下载 + 404 负证据
+```
+
 # CHANGELOG
 
 ## 0.2.19 — 2026-12-21
