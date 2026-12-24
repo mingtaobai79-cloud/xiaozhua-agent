@@ -174,3 +174,15 @@ ck = '; '.join('%s=%s' % (x['name'], x['value'])
 
 9222 是 `localhost:3000` 前端，但 cookie 里带着 test2 的 SY_ACCESS_TOKEN
 （`.<SSO_DOMAIN>` 共享域 + 手动注入），所以能直接调 test2 后端。
+
+## 8. ★ 编译构建日志怎么取（2026-11-16 LIVE）
+
+- `state=FAIL` 后，`search-deploy-status` 的 `content[0]` 有 `msg`（摘要 + 报错类:行号）与 `compileLogUrl`。
+- 不查 deployId 也能拉：`udcSandboxBuildInfoAppGet` 文本里自带一行
+  `编译构建过程明细日志: <host>/service//udc/file/download?storageKey=compile-info/<appId>/<buildVersion>/backBuild.log`
+- 下载：`GET /service/udc/file/download?storageKey=compile-info/<appId>/<buildVersion>/backBuild.log`（带 cookie）。
+  日志按阶段分段（元数据准备 / 一致性检测 / 生成后端代码 / 打包 / 镜像），编译失败含 maven `COMPILATION ERROR`。
+- **负证据**：`/service/udc/deploy/back-build-log/<appId>`、`/service/udc/sandbox/back-build-log/<appId>` 均 **404**。
+
+→ 写 -ext 代码时引用生成类（实体 AppService / 微流程 Service / DTO）的路径规则见
+`extend-code-reference.md`。

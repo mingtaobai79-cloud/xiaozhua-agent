@@ -1,6 +1,6 @@
 # udc/write-chain 索引
 
-> 为什么有这个文件：本目录有 **45 个事实件**，此前一个都没登记 INDEX。
+> 为什么有这个文件：本目录有 **46 个事实件**，此前一个都没登记 INDEX。
 > 按文件名搜不到 → 等于没沉淀。这里给一张可检索的表。
 >
 > ★ 本表由 `tools/core/facts/gen_write_chain_index.py` 生成，不要手改。
@@ -21,17 +21,17 @@ UNVERIFIED                     推测，不能当依据
 |---|---|---|---|
 | `appname-key-npe-and-connector-target.md` | output.appName 缺键 = 检测面硬 NPE；CONNECTOR 监听目标 = 连接器动态 DTO | LIVE | 133 |
 | `attribute-aggregation-write-chain.md` | 属性「汇总值」写链（calculate=AGGREGATION）—— AggregationDto 契约 | LIVE PASS | 104 |
-| `build-deploy-live-workflow.md` | 构建/发布 REST 工作流 —— 端到端 LIVE 取证（2026-10-15） | LIVE | 176 |
+| `build-deploy-live-workflow.md` | 构建/发布 REST 工作流 —— 端到端 LIVE 取证（2026-10-15） | LIVE | 188 |
 | `consistency-detection-workflow.md` | 页面一致性检测与修复 REST 工作流 —— LIVE 取证（2026-10-15 下午） | LIVE | 122 |
 | `ctpenum-vs-udc-enum-mechanism.md` | CTPENUM 字段的枚举归属：平台枚举(ctp_enum) vs 选项集(udc_enum) —— 字节码 + LIV | LIVE | 92 |
 | `custom-app-create-npe-relationapps-root-cause.md` | udc.custom-app.create NPE 根因（create4CustomPage · relationApp | LIVE PASS | 311 |
 | `dataflow-rule-0043-root-cause.md` | UDC 生单规则 —— 0043 根因闭环与权威写链契约 | LIVE PASS | 99 |
-| `dataflow-rule-rest-write-chain.md` | 生单规则（DataFlow）REST 写链 —— 全链打通 | LIVE PASS | 242 |
+| `dataflow-rule-rest-write-chain.md` | 生单规则（DataFlow）REST 写链 —— 全链打通 | LIVE PASS | 248 |
 | `deduction-and-dataflow-rules-model.md` | UDC 扣减规则 / 生单规则 —— 数据模型与权威契约（MySQL LIVE + CFR） | LIVE | 135 |
 | `deduction-rule-detail-structure.md` | udc_deduction_rule_detail 明细结构契约（LIVE + STATIC） | LIVE | 297 |
 | `deduction-rule-rest-write-chain.md` | 扣减规则写链 REST LIVE（扣除域，此前全库 0 行） | LIVE | 117 |
 | `deduction-rule-runtime-vacuum.md` | 扣减规则运行态 —— VACUUM 负证据 + 设计态契约闭合（B-2 收口，D5 口径） | LIVE | 402 |
-| `designer-save-protocol.md` | udc.designer.protocol｜页面设计器保存/提交协议（前端源码级） | 未标 | 79 |
+| `designer-save-protocol.md` | udc.designer.protocol｜页面设计器保存/提交协议（前端源码级） | LIVE | 117 |
 | `detection-read-source.md` | 一致性检测面的读源机制（LIVE 取证 + 定论） | LIVE | 60 |
 | `draft-warn-masking-mechanism.md` | 微流程 04003(WARN) 的掩蔽机制 + SERVICE 型发布 + 04004 真因族 | LIVE PASS | 135 |
 | `endnode-selectparam-scope.md` | 微流程结束节点 SelectParam 作用域解析（04004 最后一条真因） | LIVE PASS | 73 |
@@ -44,7 +44,8 @@ UNVERIFIED                     推测，不能当依据
 | `evidence/R2-entity-create-20260930.md` | R2 实体环｜证据件（test2 活体 · 2026-09-30 18:14 CST） | LIVE PASS | 87 |
 | `evidence/R3-page-create-20260930.md` | R3 页面环｜证据件（test2 活体 · 2026-09-30 18:44 CST） | LIVE PASS | 87 |
 | `evidence/R4-data-write-20261001.md` | R4 数据写入环 · 实测汇总（2026-10-01 03:53–04:25 +08 · test2 活体 · impl | LIVE PASS | 80 |
-| `expression-token-type-domain.md` | 表达式 token 类型域与系统变量面（写链事实件） | LIVE | 170 |
+| `expression-token-type-domain.md` | 表达式 token 类型域与系统变量面（写链事实件） | LIVE | 175 |
+| `extend-code-reference.md` | 客开代码引用面：实体 / 自定义微流程 的生成类路径 + 构建日志怎么拿 | LIVE | 79 |
 | `holder-javatype-contract.md` | 微流程 holder 的 dataType ↔ javaType 契约（权威表 + 适用边界） | LIVE | 96 |
 | `input-output-appname-dependent-app-gate.md` | UDC_MICRO_FLOW_04004「依赖应用已删除」= input/output 的 appName 未跨接依赖应 | LIVE PASS | 100 |
 | `menu-default-page-write-chain.md` | 菜单写链（PAGE 子节点 / default_page / 树回读）—— 全链打通 | LIVE PASS | 191 |
