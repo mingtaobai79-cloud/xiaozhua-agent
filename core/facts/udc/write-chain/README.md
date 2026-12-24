@@ -45,7 +45,7 @@ UNVERIFIED                     推测，不能当依据
 | `evidence/R3-page-create-20260930.md` | R3 页面环｜证据件（test2 活体 · 2026-09-30 18:44 CST） | LIVE PASS | 87 |
 | `evidence/R4-data-write-20261001.md` | R4 数据写入环 · 实测汇总（2026-10-01 03:53–04:25 +08 · test2 活体 · impl | LIVE PASS | 80 |
 | `expression-token-type-domain.md` | 表达式 token 类型域与系统变量面（写链事实件） | LIVE | 175 |
-| `extend-code-reference.md` | 客开代码引用面：实体 / 自定义微流程 的生成类路径 + 构建日志怎么拿 | LIVE | 79 |
+| `extend-code-reference.md` | 客开代码引用面：实体 / 自定义微流程 的生成类路径 + 构建日志怎么拿 | LIVE | 82 |
 | `holder-javatype-contract.md` | 微流程 holder 的 dataType ↔ javaType 契约（权威表 + 适用边界） | LIVE | 96 |
 | `input-output-appname-dependent-app-gate.md` | UDC_MICRO_FLOW_04004「依赖应用已删除」= input/output 的 appName 未跨接依赖应 | LIVE PASS | 100 |
 | `menu-default-page-write-chain.md` | 菜单写链（PAGE 子节点 / default_page / 树回读）—— 全链打通 | LIVE PASS | 191 |

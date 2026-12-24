@@ -21,7 +21,10 @@ UDC 实体与微流程的 Java 类由平台生成，落在这几个 jar 里；`-
 | UDC 实体 `<Entity>`（PascalCase，取实体 `name` 的驼峰） | `com.seeyon.<appName>.api.<Entity>AppService` / `com.seeyon.<appName>.dto.<Entity>Dto` | 方法如 `selectListByConditions(ListRequest.from())`；出入参套 `SingleRequest` / `SingleResponse` / `ListRequest` |
 | 自定义微流程 `<Mf>`（PascalCase） | `com.seeyon.<appName>.api.microflow.<Mf>Service` | stub 源：`target/generated_stubs/com/seeyon/<appName>/custom/service/microflow/<Mf>ServiceService.java`；方法名/签名 = 微流程里定义的方法 |
 | 自定义微流程 出入参 | `com.seeyon.<appName>.dto.microflow.<Mf>In` / `<Mf>Out` | 例：`<Mf>Out queryTicketByContract(<Mf>In in)` |
-| 生成的 class 反查 | `target/inspect/com/seeyon/<appName>/{api,dto}/` | 拿不准类名时看这里，不靠猜 |
+| 生成的 class 反查 | `target/inspect/com/seeyon/<appName>/{api,dto}/` | 样本里只有抽出来的若干 `.class`（非全量）；拿不准类名时看这里，不靠猜 |
+
+`target/generated_stubs/` 里**只有微流程 stub**（`custom/service/microflow/` + `dto/microflow/`），
+不含实体的 `api`/`dto` —— 实体的生成类只在依赖 jar 里，`target/inspect` 是抽样的 class。
 
 两条要点：
 
@@ -71,8 +74,8 @@ RELEASE 构建根本不写；见 `build-deploy-live-workflow.md` §6）。
 ```
 ① 生成类/stub 路径   <ext 工程>/target/generated_stubs/**、target/inspect/**（实测 javap/源码）
 ② 包名引用实例       <ext 工程>/src/main/java/.../extend/controller/*.java（@Autowired 调 api.microflow.*）
-③ 构建日志下载 URL   构建信息文本原文（LIVE，2026-11-16）+ compile-info storageKey 实际下载成功
-④ 404 负证据         /service/udc/deploy/back-build-log/<appId>、/service/udc/sandbox/back-build-log/<appId>
+③ 构建日志下载 URL   构建信息文本原文（LIVE，2026-11-16 会话回显；本机无抓包存档，可重跑复测）
+④ 404 负证据         /service/udc/deploy/back-build-log/<appId>、/service/udc/sandbox/back-build-log/<appId>（同上，会话回显）
 ⑤ 本地编译自检       JDK8 `javac @args.txt`（LIVE）
 ```
 
