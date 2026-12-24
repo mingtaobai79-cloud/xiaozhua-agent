@@ -78,6 +78,19 @@ def test_op_entry_lookup():
     assert op_entry("nonexistentOp") is None
 
 
+def test_runtime_ops_backfill_no_duplicates():
+    """RUNTIME_OPS 是从 frontend-extraction store_registry 补录的 runtime-only op。"""
+    from components.udc.graphql_write_ops import RUNTIME_OPS, RUNTIME_OPS_PENDING
+    mods = {e["op"] for xs in MODULES.values() for e in xs}
+    ops = [e["op"] for e in RUNTIME_OPS]
+    assert len(ops) == len(set(ops)) == 51
+    assert not (set(ops) & mods), "补录与主目录重名"
+    assert not (set(ops) & set(RUNTIME_OPS_PENDING)), "补录与待补清单重名"
+    for e in RUNTIME_OPS:
+        assert e["paramsType"] and e["paramsKey"] and e["form"] and "?" in e["verb"]
+    assert op_entry(ops[0]) is not None
+
+
 def test_catalog_roundtrip():
     import json
     back = json.loads(json.dumps(catalog(), ensure_ascii=False))

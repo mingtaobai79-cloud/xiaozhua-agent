@@ -194,3 +194,12 @@ registry 状态分布：BLOCKED 1、DENIED 10、OBSERVED 86、UNKNOWN 8、UNVERI
 - **不全面**：catalog 只覆盖前端实际调用 UDC op 的 169/304；有 135 个 op 前端在调但 catalog 没收。
 - **不正确/不完整**：catalog 有 66 个 op 在 runtime 里没出现（可能来自静态 bundle 扫描或另一约定），未经调用验证；25 个 builder 只对应 121 个写 op 中的一小部分。
 - registry 覆盖更低：catalog ∩ registry 29，runtime ∩ registry 18。
+
+
+## 11. 2026-12-23 补录（RUNTIME_OPS）
+
+- 从 `frontend-extraction.json` 的 `store_registry` 补录 **51** 个 runtime-only op 进 `graphql_write_ops.RUNTIME_OPS`
+  （`paramsType`/`paramsKey` 逐字取 store_registry，未臆造；证据级 RUNTIME）。
+- 其余 **84** 个 runtime-only op 参数形态未拿到，登记在 `RUNTIME_OPS_PENDING`，未进 catalog。
+- 补录后：catalog 286（STATIC 235 + RUNTIME 51），catalog∩runtime 220，仍只 runtime 的 84；catalog 有 runtime 无的 66。
+- 覆盖矩阵同步重算：`docs/audit/udc-coverage-matrix-20261223.json`（schema v2，带 `evidence` 列）。
